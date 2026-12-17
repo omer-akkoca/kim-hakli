@@ -65,6 +65,8 @@ export const useCountdown = (targetDate?: string | Date | null): Countdown => {
     }, 1000);
 
     return () => clearInterval(interval);
+    // calculate yalnızca targetDate'e bağlıdır.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetDate]);
 
   return countdown;

@@ -20,7 +20,7 @@ import {
 import { FONTS, STORAGE_KEYS, STORE_URL, width } from '@/src/constants';
 import { AppIconButton, AppNoInternet, AppSplash } from '@/src/components';
 import { useAppState, useAuth, useModal, useTheme } from '@/src/hooks';
-import { registerForPushNotificationsAsync } from '@/src/services';
+import { initializeAds, registerForPushNotificationsAsync } from '@/src/services';
 import { getIsOnline, getMonthlyRewardUrl, isVersionLower, storage } from '@/src/utils';
 import { setBookmarks, setHasSeenOnboarding, setHasSeenReward, useAppDispatch } from '@/src/store';
 import '@/src/configs/google';
@@ -42,7 +42,8 @@ const AppInitializer: React.FC<PropsWithChildren> = ({ children }) => {
 
   const { mutate: savePushToken } = useSavePushToken();
 
-  const notificationRegistrationStarted = useRef(false);
+  const notificationRegisteredFor = useRef<string | null>(null);
+  const updateModalShown = useRef(false);
 
   const [isOnline, setIsOnline] = useState<boolean | null>(null);
 
@@ -102,9 +103,10 @@ const AppInitializer: React.FC<PropsWithChildren> = ({ children }) => {
     };
   }, []);
 
-  // version kontrolü ve güncelleme uyarısı
+  // version kontrolü ve güncelleme uyarısı (modal kuyruğuna yalnızca bir kez eklenir)
   useEffect(() => {
-    if (isUpdateRequired) {
+    if (isUpdateRequired && !updateModalShown.current) {
+      updateModalShown.current = true;
       show({
         noClosable: true,
         title: 'Güncelleme Gerekli',
@@ -114,27 +116,34 @@ const AppInitializer: React.FC<PropsWithChildren> = ({ children }) => {
     }
   }, [isUpdateRequired, appConfig, show]);
 
-  // push notification kaydı
+  // reklam SDK'sı: önce kullanıcı onayı (UMP), sonra SDK + mediation başlatma.
+  // Onay formu splash kapandıktan sonra gösterilebilsin diye uygulama hazır olunca çalışır.
+  useEffect(() => {
+    if (!fontsLoaded || isLoading || isUpdateRequired) return;
+    initializeAds();
+  }, [fontsLoaded, isLoading, isUpdateRequired]);
+
+  // push notification kaydı (her kullanıcı için bir kez)
   useEffect(() => {
     if (
       !fontsLoaded ||
       isLoading ||
       isUpdateRequired ||
       !user?.id ||
-      notificationRegistrationStarted.current
+      notificationRegisteredFor.current === user.id
     ) {
       return;
     }
 
-    notificationRegistrationStarted.current = true;
+    notificationRegisteredFor.current = user.id;
 
     const registerNotifications = async () => {
       try {
         const token = await registerForPushNotificationsAsync();
-        if (!token || !user?.id) return;
-        savePushToken({ userId: user.id, token });
+        if (token) savePushToken(token);
       } catch {
-        throw Error('Push notification registration error');
+        // Bildirim kaydı başarısız olursa uygulama akışı etkilenmemeli;
+        // bir sonraki açılışta tekrar denenir.
       }
     };
 
@@ -170,14 +179,14 @@ const AppInitializer: React.FC<PropsWithChildren> = ({ children }) => {
         ),
       });
     }
-  }, [isRewardAvailable]);
+  }, [isRewardAvailable, dispatch, show, hide]);
 
   // kullanıcının kaydedilen hikayeleri getirme
   useEffect(() => {
     if (bookmarkSuccess && bookmarkData) {
       dispatch(setBookmarks(bookmarkData));
     }
-  }, [bookmarkSuccess, bookmarkData]);
+  }, [bookmarkSuccess, bookmarkData, dispatch]);
 
   if (
     !fontsLoaded ||

@@ -33,7 +33,7 @@ const ToastProvider: React.FC<PropsWithChildren> = ({ children }) => {
   const [toast, setToast] = useState<ToastObject | null>(null);
   const translateY = useSharedValue(-120);
   const opacity = useSharedValue(0);
-  const timerRef = useRef<number | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearToast = useCallback(() => setToast(null), []);
 
@@ -97,7 +97,7 @@ const ToastView: React.FC<{
     if (toast.type === 'warning') return '#2A2112';
     if (toast.type === 'credit') return colors.appCardBg;
     return '#102A1C';
-  }, [toast]);
+  }, [toast, colors]);
 
   const borderColor = useMemo(() => {
     if (!toast) return colors.transparent;
@@ -105,7 +105,7 @@ const ToastView: React.FC<{
     if (toast.type === 'warning') return '#2A2112';
     if (toast.type === 'credit') return colors.appCardBorder;
     return '#102A1C';
-  }, [toast]);
+  }, [toast, colors]);
 
   const iconColor = useMemo(() => {
     if (!toast) return colors.transparent;
@@ -113,7 +113,7 @@ const ToastView: React.FC<{
     if (toast.type === 'warning') return '#FBBF24';
     if (toast.type === 'credit') return colors.reversed_headline;
     return '#4ADE80';
-  }, [toast]);
+  }, [toast, colors]);
 
   const Icon = useMemo(() => {
     if (!toast) return WarningCircleVector;
@@ -139,7 +139,7 @@ const ToastView: React.FC<{
     if (!toast) return colors.transparent;
     if (toast.type === 'credit') return colors.headline;
     return colors.title;
-  }, [toast]);
+  }, [toast, colors]);
 
   const renderDescription = () => {
     if (!toast) return null;

@@ -4,6 +4,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { NoInternetAnimation, WifiVector } from '@/assets';
 import { VStack } from '@/components/ui';
 import { W } from '@/src/constants';
+import { getIsOnline } from '@/src/utils';
 import { AppBackground } from './AppBackground';
 import { AppText } from './AppText';
 import { AppPrimaryButton } from './AppButtons';
@@ -19,7 +20,7 @@ const AppNoInternet: React.FC<AppNoInternetProps> = ({ setIsOnline }) => {
   const handleRetryConnection = async () => {
     const state = await NetInfo.fetch();
 
-    const online = state.isConnected === true && state.isInternetReachable !== false;
+    const online = getIsOnline(state);
 
     setIsOnline(online);
 

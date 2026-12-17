@@ -30,8 +30,8 @@ const AppPrimaryButton: React.FC<AppButtonProps> = ({
 
   return (
     <Pressable
-      onPress={loading ? () => null : onPress}
-      className={`h-button rounded-xl overflow-hidden disabled:opacity-50 ${className}`}
+      onPress={loading ? undefined : onPress}
+      className={`h-button rounded-xl overflow-hidden disabled:opacity-50 ${className ?? ''}`}
       style={{ flex: flex ? 1 : undefined, boxShadow: colors.shadow }}
       disabled={disabled}
     >
@@ -83,8 +83,8 @@ const AppSecondaryButton: React.FC<AppButtonProps> = ({
   const { colors } = useTheme();
   return (
     <Pressable
-      onPress={loading ? () => null : onPress}
-      className={`h-button rounded-xl overflow-hidden disabled:opacity-50 ${className}`}
+      onPress={loading ? undefined : onPress}
+      className={`h-button rounded-xl overflow-hidden disabled:opacity-50 ${className ?? ''}`}
       style={{
         flex: flex ? 1 : undefined,
         backgroundColor: colors.appSecondaryButton,
@@ -121,7 +121,7 @@ const AppIconButton: React.FC<DetailIconButtonProps> = ({
   withBg = false,
   buttonSize = 48,
   size = 24,
-  color = 'black',
+  color = 'headline',
 }) => {
   const { colors } = useTheme();
   return (
