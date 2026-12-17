@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ListRenderItemInfo } from 'react-native';
 import { useRouter } from 'expo-router';
 import { FilterVector, SearchMagnifyingVector } from '@/assets';
@@ -13,13 +13,16 @@ import {
   DiscoverFilterDrawer,
   DiscoverListItem,
   DiscoverNativeAd,
+  clearDiscoverNativeAds,
   DiscoverSkeleton,
   StoryRenderItem,
 } from '@/src/components';
 import { useGetStories } from '@/src/actions';
+import { useAuth } from '@/src/hooks';
 
 const DiscoverPage = () => {
   const { push } = useRouter();
+  const { user } = useAuth();
 
   const [showDrawer, setShowDrawer] = useState<boolean>(false);
 
@@ -27,6 +30,7 @@ const DiscoverPage = () => {
     artStyle: 'all',
     categoryCode: undefined,
     creditFilter: 'all',
+    hideVoted: true,
   });
 
   const { data, isLoading, refetch, isRefetching, fetchNextPage, hasNextPage, isFetchingNextPage } =
@@ -34,7 +38,12 @@ const DiscoverPage = () => {
       artStyle: filters.artStyle,
       categoryCode: filters.categoryCode,
       creditFilter: filters.creditFilter,
+      hideVoted: filters.hideVoted,
+      userId: user?.id,
     });
+
+  // Ekrandan çıkılınca saklanan native reklamlar serbest bırakılır.
+  useEffect(() => clearDiscoverNativeAds, []);
 
   const stories = useMemo(() => {
     return data?.pages.flat() ?? [];
@@ -64,7 +73,7 @@ const DiscoverPage = () => {
 
   const renderItem = useCallback(({ item }: ListRenderItemInfo<DiscoverListItem>) => {
     if (item.type === 'native_ad') {
-      return <DiscoverNativeAd order={item.order} />;
+      return <DiscoverNativeAd id={item.id} order={item.order} />;
     }
 
     return <StoryRenderItem order={item.order} story={item.story} />;
@@ -108,7 +117,11 @@ const DiscoverPage = () => {
             removeClippedSubviews
             loading={isRefetching}
             onRefresh={refetch}
-            noContentText="Uygun kriterlere uygun hikaye bulunamadı."
+            noContentText={
+              user && filters.hideVoted
+                ? 'Kriterlere uygun, henüz oy vermediğin hikaye bulunamadı.'
+                : 'Kriterlere uygun hikaye bulunamadı.'
+            }
             paddingHorizontal={24}
             topPadding
             bottomPadding

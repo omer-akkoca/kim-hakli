@@ -3,10 +3,14 @@ import { BookmarkFillVector, BookmarkOutlineVector } from '@/assets';
 import { getIsBookmarked, useAppSelector } from '@/src/store';
 import { useAddBookmarkStory, useRemoveBookmark } from '@/src/actions';
 import { BookmarkParams } from '@/src/types';
+import { getErrorMessage } from '@/src/utils';
+import { useToast } from './useToast';
 
 const useBookmark = (id: string) => {
   const userId = useAppSelector((state) => state.auth.user?.id ?? '');
   const isBookmarked = useAppSelector((state) => getIsBookmarked(state, id));
+
+  const { show } = useToast();
 
   const { mutate: add, isPending: addPending } = useAddBookmarkStory();
   const { mutate: remove, isPending: removePending } = useRemoveBookmark();
@@ -23,13 +27,16 @@ const useBookmark = (id: string) => {
       userId,
     };
 
+    const onError = (error: Error) =>
+      show({ type: 'error', title: 'İşlem başarısız', description: getErrorMessage(error) });
+
     if (isBookmarked) {
-      remove(params);
+      remove(params, { onError });
       return;
     }
 
-    add(params);
-  }, [id, userId, isBookmarked, add, remove]);
+    add(params, { onError });
+  }, [id, userId, isBookmarked, add, remove, show]);
 
   return { BookmarkIcon, toggleBookmark, loading };
 };

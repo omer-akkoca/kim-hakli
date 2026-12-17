@@ -12,48 +12,68 @@ import { Box, HStack } from '@/components/ui';
 import { IStory } from '@/src/types';
 import { ADS, width } from '@/src/constants';
 import { useTheme } from '@/src/hooks';
+import { useAdsReady } from '@/src/services';
 import { AppText } from '../ui';
 
 interface DiscoverNativeAdProps {
+  id: string;
   order: number;
 }
 
 const itemWidth = (width - 48 - 8) / 2;
 const itemHeight = (itemWidth / 9) * 14;
 
-const DiscoverNativeAd: React.FC<DiscoverNativeAdProps> = ({ order }) => {
-  const { colors } = useTheme();
+// Liste sanallaştırması (windowSize / removeClippedSubviews) yüzünden hücreler kaydırdıkça
+// yeniden mount edilir. Her mount'ta yeni reklam istemek yerine slot başına bir reklam saklanır;
+// Keşfet ekranından çıkınca hepsi yok edilir (clearDiscoverNativeAds).
+const nativeAdCache = new Map<string, NativeAd>();
+const pendingLoads = new Map<string, Promise<NativeAd | null>>();
 
-  const [nativeAd, setNativeAd] = useState<NativeAd | null>(null);
+const loadNativeAd = (id: string): Promise<NativeAd | null> => {
+  const cached = nativeAdCache.get(id);
+  if (cached) return Promise.resolve(cached);
+
+  const pending = pendingLoads.get(id);
+  if (pending) return pending;
+
+  const request = NativeAd.createForAdRequest(__DEV__ ? TestIds.NATIVE : ADS.native.discover, {
+    startVideoMuted: true,
+  })
+    .then((ad) => {
+      nativeAdCache.set(id, ad);
+      return ad;
+    })
+    .catch(() => null)
+    .finally(() => pendingLoads.delete(id));
+
+  pendingLoads.set(id, request);
+  return request;
+};
+
+export const clearDiscoverNativeAds = () => {
+  nativeAdCache.forEach((ad) => ad.destroy());
+  nativeAdCache.clear();
+};
+
+const DiscoverNativeAd: React.FC<DiscoverNativeAdProps> = ({ id, order }) => {
+  const { colors } = useTheme();
+  const adsReady = useAdsReady();
+
+  const [nativeAd, setNativeAd] = useState<NativeAd | null>(() => nativeAdCache.get(id) ?? null);
 
   useEffect(() => {
+    if (!adsReady || nativeAd) return;
+
     let isMounted = true;
-    let loadedAd: NativeAd | null = null;
 
-    const loadAd = async () => {
-      try {
-        loadedAd = await NativeAd.createForAdRequest(
-          __DEV__ ? TestIds.NATIVE : ADS.native.discover,
-          {
-            startVideoMuted: true,
-          },
-        );
-
-        if (isMounted) {
-          setNativeAd(loadedAd);
-        } else {
-          loadedAd.destroy();
-        }
-      } catch {}
-    };
-
-    loadAd();
+    loadNativeAd(id).then((ad) => {
+      if (isMounted && ad) setNativeAd(ad);
+    });
 
     return () => {
       isMounted = false;
-      loadedAd?.destroy();
     };
-  }, []);
+  }, [adsReady, id, nativeAd]);
 
   if (!nativeAd)
     return (

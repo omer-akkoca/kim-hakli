@@ -1,12 +1,11 @@
 import React from 'react';
-import { useDispatch } from 'react-redux';
 import { Image } from 'expo-image';
 import { usePathname, useRouter } from 'expo-router';
 import { CalendarVector, UsersVector } from '@/assets';
 import { HStack, VStack } from '@/components/ui';
 import { VoteHistory } from '@/src/types';
 import { getCoverImageUrl, timeAgo } from '@/src/utils';
-import { setToStoryDetail } from '@/src/store';
+import { setToStoryDetail, useAppDispatch } from '@/src/store';
 import { useTheme } from '@/src/hooks';
 import { AppCard, AppText } from '../ui';
 
@@ -16,15 +15,15 @@ interface VoteHistoryCardProps {
 
 const VoteHistoryCard: React.FC<VoteHistoryCardProps> = ({ voteHistory }) => {
   const { colors } = useTheme();
-  const { navigate } = useRouter();
+  const { push } = useRouter();
   const pathName = usePathname();
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
 
   const coverImage = getCoverImageUrl(voteHistory.story_id);
 
   const handleRoute = () => {
     dispatch(setToStoryDetail(pathName));
-    navigate(`/story/voteResult/${voteHistory.story_id}`);
+    push(`/story/voteResult/${voteHistory.story_id}`);
   };
 
   return (

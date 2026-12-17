@@ -17,6 +17,7 @@ import {
   VoteStoryParams,
 } from '@/src/types';
 import {
+  GET_CLOSING_STORY,
   GET_HOME_STORIES,
   GET_STORY_ACCESS,
   GET_STORY_VOTE_RESULTS,
@@ -25,6 +26,11 @@ import {
 } from '@/src/constants';
 import { attachSignedImageUrls } from './storage';
 
+const VISIBLE_STORY_STATUSES = ['published', 'closing', 'completed'];
+
+/** ilike desenindeki joker karakterleri (%, _) ve kaçış karakterini etkisizleştirir. */
+const escapeLikePattern = (value: string) => value.replace(/[\\%_]/g, (char) => `\\${char}`);
+
 export const getStories = async (params?: GetStoriesParams): Promise<IStory[]> => {
   const page = params?.page ?? 0;
   const limit = params?.limit ?? 10;
@@ -32,19 +38,23 @@ export const getStories = async (params?: GetStoriesParams): Promise<IStory[]> =
   const from = page * limit;
   const to = from + limit - 1;
 
-  let query = supabase
-    .from('stories')
-    .select(
-      `
+  // Oy verilenleri gizle: story_votes ile anti-join. RLS gereği kullanıcı yalnızca kendi
+  // oylarını görür, bu yüzden "eşleşen oy yok" = "bu kullanıcı oy vermemiş" anlamına gelir.
+  const hideVoted = Boolean(params?.hideVoted && params.userId);
+
+  const select = `
       *,
       story_categories!inner (
         categories!inner (
           code
         )
-      )
-    `,
-    )
-    .in('status', ['published', 'closing', 'completed'])
+      )${hideVoted ? ',\n      story_votes!story_votes_story_id_fkey ( user_id )' : ''}
+    `;
+
+  let query = supabase
+    .from('stories')
+    .select(select)
+    .in('status', VISIBLE_STORY_STATUSES)
     .order('created_at', { ascending: false })
     .range(from, to);
 
@@ -64,13 +74,18 @@ export const getStories = async (params?: GetStoriesParams): Promise<IStory[]> =
     query = query.gt('credit_cost', 0);
   }
 
+  if (hideVoted) {
+    query = query.is('story_votes', null);
+  }
+
   const { data, error } = await query;
 
   if (error) {
     throw new Error(error.message || 'Hikayeler çekilirken hata oluştu.');
   }
 
-  return (data ?? []) as IStory[];
+  // select metni dinamik olduğu için supabase-js satır tipini çıkaramaz.
+  return (data ?? []) as unknown as IStory[];
 };
 
 export const getStoryById = async (storyId: string): Promise<IStory | null> => {
@@ -189,8 +204,8 @@ export const searchStories = async (params: SearchStoriesParams): Promise<IStory
   const { data, error } = await supabase
     .from('stories')
     .select('*')
-    .in('status', ['published', 'closing', 'completed'])
-    .ilike('title', `%${trimmedQuery}%`)
+    .in('status', VISIBLE_STORY_STATUSES)
+    .ilike('title', `%${escapeLikePattern(trimmedQuery)}%`)
     .order('created_at', {
       ascending: false,
     });
@@ -225,13 +240,15 @@ export const getStoryAccess = async (
 };
 
 export const getClosingStory = async (userId?: string): Promise<StoryWithVoteCount | null> => {
+  // Sunucu auth.uid() kullanır; parametre eski sürümlerle uyumluluk için gönderilir.
+  // Kapanan hikaye yoksa boş sonuç döner, bu yüzden maybeSingle kullanılır.
   const { data, error } = await supabase
-    .rpc('get_closing_story', {
+    .rpc(GET_CLOSING_STORY, {
       p_user_id: userId,
     })
-    .single();
+    .maybeSingle();
 
   if (error) throw error;
 
-  return data as StoryWithVoteCount | null;
+  return (data as StoryWithVoteCount | null) ?? null;
 };

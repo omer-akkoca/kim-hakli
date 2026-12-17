@@ -15,7 +15,7 @@ const ProgressSegment = ({ filled }: { filled: boolean }) => {
 
   useEffect(() => {
     progress.value = withTiming(filled ? 1 : 0, { duration: 250 });
-  }, [filled]);
+  }, [filled, progress]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     width: `${progress.value * 100}%`,

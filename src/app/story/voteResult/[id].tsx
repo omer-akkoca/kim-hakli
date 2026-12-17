@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import { BannerAdSize } from 'react-native-google-mobile-ads';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { LeftChevronVector, LoopVector, RightChevronVector, ShareVector } from '@/assets';
 import { Box, VStack } from '@/components/ui';
 import {
@@ -26,57 +26,66 @@ import {
   WinnerResultCard,
 } from '@/src/components';
 import { ADS, DEFAULT_SIDE_IMAGE } from '@/src/constants';
-import { handleShareStory, requestNativeAppReview } from '@/src/utils';
+import { getErrorMessage, handleShareStory, requestNativeAppReview } from '@/src/utils';
 import { useAppSelector } from '@/src/store';
 import { useTheme } from '@/src/hooks';
 
 const StoryVoteResultPage = () => {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { replace, dismissTo, back } = useRouter();
+  const { id, justVoted } = useLocalSearchParams<{ id: string; justVoted?: string }>();
+  const { replace, dismissTo, back, canDismiss } = useRouter();
   const { colors } = useTheme();
 
   const user = useAppSelector((state) => state.auth.user);
   const toStoryDetail = useAppSelector((state) => state.app.toStoryDetail);
 
-  const { data: story, refetch: refetchStoryDetail, error } = useGetStoryById(id);
+  const {
+    data: story,
+    isLoading: storyLoading,
+    isRefetching: storyRefetching,
+    refetch: refetchStoryDetail,
+    error: storyError,
+  } = useGetStoryById(id);
   const {
     data: stats = [],
-    isPending: statsLoading,
+    isLoading: statsLoading,
+    isRefetching: statsRefetching,
     refetch: refetchVoteResult,
+    error: statsError,
   } = useGetStoryVoteResults(id);
   const { data: votedSideId } = useGetVotedStorySideId(story?.id, user?.id);
 
-  const avatarPaths = useMemo(
-    () => stats?.map((item) => item.avatar_path).filter(Boolean) ?? [],
-    [stats],
-  );
+  const avatarPaths = useMemo(() => stats.map((item) => item.avatar_path).filter(Boolean), [stats]);
 
   const { data: signedAvatars = [] } = useGetStoryImageUrls({
     paths: avatarPaths,
   });
 
-  const resultsWithAvatar = stats.map((item) => ({
-    ...item,
-    avatar_url:
-      signedAvatars.find((img) => img.path === item.avatar_path)?.signedUrl ?? DEFAULT_SIDE_IMAGE,
-  }));
+  // Sunucu sonuçları oy sayısına göre azalan sırada döner.
+  const { winner, restSides, totalVote } = useMemo(() => {
+    const results = stats.map((item) => ({
+      ...item,
+      avatar_url:
+        signedAvatars.find((img) => img.path === item.avatar_path)?.signedUrl ?? DEFAULT_SIDE_IMAGE,
+    }));
 
-  const totalVote = Object.values(stats).reduce((sum, stat) => sum + stat.vote_count, 0);
+    const total = stats.reduce((sum, stat) => sum + stat.vote_count, 0);
 
-  const winner =
-    resultsWithAvatar.length > 0 &&
-    resultsWithAvatar[0].percentage !== resultsWithAvatar[1]?.percentage
-      ? resultsWithAvatar[0]
-      : null;
+    // Hiç oy yoksa ya da ilk iki taraf berabereyse kazanan yoktur.
+    const leader =
+      total > 0 && results.length > 0 && results[0].vote_count !== results[1]?.vote_count
+        ? results[0]
+        : null;
 
-  const restSides = useMemo(() => {
-    if (!winner) return resultsWithAvatar;
-    return resultsWithAvatar.filter((e) => e.side_id !== winner.side_id);
-  }, [resultsWithAvatar]);
+    return {
+      winner: leader,
+      restSides: leader ? results.filter((e) => e.side_id !== leader.side_id) : results,
+      totalVote: total,
+    };
+  }, [stats, signedAvatars]);
 
   const handleContinue = () => {
-    if (toStoryDetail) {
-      dismissTo(toStoryDetail as any);
+    if (toStoryDetail && canDismiss()) {
+      dismissTo(toStoryDetail as Href);
       return;
     }
 
@@ -88,14 +97,14 @@ const StoryVoteResultPage = () => {
     refetchVoteResult();
   };
 
+  // Değerlendirme isteği yalnızca oy verildikten hemen sonra (cooldown'a tabi) gösterilir.
   useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      requestNativeAppReview();
-    }, 1000);
+    if (justVoted !== '1') return;
+    const timeoutId = setTimeout(requestNativeAppReview, 1000);
     return () => clearTimeout(timeoutId);
-  }, []);
+  }, [justVoted]);
 
-  if (statsLoading) {
+  if (storyLoading || statsLoading) {
     return (
       <AppBackground>
         <AppLoading fullScreen />
@@ -103,12 +112,14 @@ const StoryVoteResultPage = () => {
     );
   }
 
-  if (!story || !stats)
+  if (!story || statsError)
     return (
       <AppStateScreen
         title="Oylama Sonuçları Yüklenemedi"
-        description={error?.message}
-        primaryButton={{ icon: LoopVector, label: 'Tekrar Dene', onPress: refetchStoryDetail }}
+        description={
+          storyError || statsError ? getErrorMessage(storyError ?? statsError) : undefined
+        }
+        primaryButton={{ icon: LoopVector, label: 'Tekrar Dene', onPress: onRefresh }}
         secondaryButton={{ icon: LeftChevronVector, label: 'Geri Dön', onPress: back }}
       />
     );
@@ -121,7 +132,7 @@ const StoryVoteResultPage = () => {
         safeBottom
         bottomPadding
         paddingHorizontal={24}
-        loading={statsLoading}
+        loading={storyRefetching || statsRefetching}
         onRefresh={onRefresh}
       >
         <VStack space="xl" className="w-full mb-6">
@@ -153,9 +164,9 @@ const StoryVoteResultPage = () => {
           />
         </VStack>
         <VStack space="md" className="w-full mb-6">
-          {winner ? <WinnerResultCard winner={winner} votedId={votedSideId} /> : null}
-          {restSides.map((e, i) => (
-            <ResultCard key={i.toString()} side={e} votedId={votedSideId} />
+          {winner ? <WinnerResultCard winner={winner} votedId={votedSideId ?? undefined} /> : null}
+          {restSides.map((side) => (
+            <ResultCard key={side.side_id} side={side} votedId={votedSideId ?? undefined} />
           ))}
           <VoteCountCard voteCount={totalVote} />
         </VStack>
@@ -168,11 +179,7 @@ const StoryVoteResultPage = () => {
           />
           <AppSecondaryButton icon={RightChevronVector} label="Devam Et" onPress={handleContinue} />
         </VStack>
-        <AppBannerAd
-          unitId={ADS.banner.vote_result}
-          size={BannerAdSize.INLINE_ADAPTIVE_BANNER}
-          collapsible="bottom"
-        />
+        <AppBannerAd unitId={ADS.banner.vote_result} size={BannerAdSize.INLINE_ADAPTIVE_BANNER} />
       </AppScrollView>
     </AppBackground>
   );

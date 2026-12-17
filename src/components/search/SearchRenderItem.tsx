@@ -36,7 +36,6 @@ const SearchRenderItem: React.FC<SearchRenderItemProps> = ({ story }) => {
           cachePolicy="memory-disk"
           transition={200}
           recyclingKey={story.id}
-          className="w-32 h-32"
           style={{ width: 128, height: 128 }}
           blurRadius={story.status === 'completed' ? 3 : undefined}
         />

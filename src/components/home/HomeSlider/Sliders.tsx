@@ -3,6 +3,12 @@ import { Image } from 'expo-image';
 import { SLIDER_FIVE, SLIDER_FOUR, SLIDER_ONE, SLIDER_THREE, SLIDER_TWO } from '@/assets';
 import { Box, HStack, VStack } from '@/components/ui';
 import { useGetAppConfig } from '@/src/actions';
+import {
+  DAILY_AD_LIMIT,
+  DAILY_CLOSING_HOUR,
+  REFERRAL_BONUS_PERCENT,
+  REFERRAL_REWARD,
+} from '@/src/constants';
 import { AppText } from '../../ui';
 
 const LeftSide: React.FC<PropsWithChildren> = ({ children }) => (
@@ -53,7 +59,7 @@ const SliderOne: React.FC = () => {
         <VStack space="md" className="flex-1 justify-center">
           <VStack>
             <PrimaryTitle title="OY VER," />
-            <NormalTitle title="PUAN KAZAN!" />
+            <NormalTitle title="KREDİ KAZAN!" />
           </VStack>
           <VStack>
             <AppText color="headline" size={12} lineHeight={16} weight={500}>
@@ -61,7 +67,7 @@ const SliderOne: React.FC = () => {
               <AppText color="primary" size={12} lineHeight={16} weight={700}>
                 +{data?.vote_prize}
               </AppText>{' '}
-              puan kazanabilirsin.
+              kredi kazanabilirsin.
             </AppText>
           </VStack>
         </VStack>
@@ -80,7 +86,7 @@ const SliderTwo: React.FC = () => {
         <VStack space="md" className="flex-1 justify-center">
           <VStack>
             <PrimaryTitle title="HAKLI TARAFI BUL," />
-            <NormalTitle title="PUAN KAZAN!" />
+            <NormalTitle title="KREDİ KAZAN!" />
           </VStack>
           <VStack>
             <AppText
@@ -88,16 +94,15 @@ const SliderTwo: React.FC = () => {
               size={12}
               lineHeight={16}
               weight={500}
-              className="items-center"
               numberOfLines={3}
               adjustsFontSizeToFit
               minimumFontScale={0.75}
             >
-              Her gün 22:00&apos;da sonlanan hikayelerde haklı tarafı bulup{' '}
+              Her gün {DAILY_CLOSING_HOUR}&apos;da sonlanan hikayelerde haklı tarafı bulup{' '}
               <AppText color="primary" size={12} lineHeight={16} weight={700}>
                 oy sayısı kadar
               </AppText>{' '}
-              puan kazanabilirsin.
+              kredi kazanabilirsin.
             </AppText>
           </VStack>
         </VStack>
@@ -124,16 +129,15 @@ const SliderThree: React.FC = () => {
               size={12}
               lineHeight={16}
               weight={500}
-              className="items-center"
               numberOfLines={3}
               adjustsFontSizeToFit
               minimumFontScale={0.75}
             >
               Kim Haklı? uygulamasına arkadaşlarını davet ederek{' '}
               <AppText color="primary" size={12} lineHeight={16} weight={700}>
-                +100
+                +{REFERRAL_REWARD}
               </AppText>{' '}
-              puan kazanabilirsin.
+              kredi kazanabilirsin.
             </AppText>
           </VStack>
         </VStack>
@@ -164,16 +168,15 @@ const SliderFour: React.FC = () => {
               size={12}
               lineHeight={16}
               weight={500}
-              className="items-center"
               numberOfLines={3}
               adjustsFontSizeToFit
               minimumFontScale={0.75}
             >
-              Davet ettiğin arkadaşının kazandığı puanın{' '}
+              Davet ettiğin arkadaşının kazandığı kredinin{' '}
               <AppText color="primary" size={12} lineHeight={16} weight={700}>
-                %5
+                %{REFERRAL_BONUS_PERCENT}
               </AppText>{' '}
-              ’i, onun puanı eksilmeden sana eklenir.
+              ’i, onun kredisi eksilmeden sana eklenir.
             </AppText>
           </VStack>
         </VStack>
@@ -197,7 +200,7 @@ const SliderFive: React.FC = () => {
         <VStack space="md" className="flex-1 justify-center">
           <VStack>
             <PrimaryTitle title="İZLE," />
-            <NormalTitle title="PUAN KAZAN!" />
+            <NormalTitle title="KREDİ KAZAN!" />
           </VStack>
           <VStack>
             <AppText
@@ -205,16 +208,15 @@ const SliderFive: React.FC = () => {
               size={12}
               lineHeight={16}
               weight={500}
-              className="items-center"
               numberOfLines={3}
               adjustsFontSizeToFit
               minimumFontScale={0.75}
             >
-              Her gün en fazla 10 reklam izleyerek, her reklam için{' '}
+              Her gün en fazla {DAILY_AD_LIMIT} reklam izleyerek, her reklam için{' '}
               <AppText color="primary" size={12} lineHeight={16} weight={700}>
                 +{data?.ad_prize}
               </AppText>{' '}
-              puan kazanabilirsin.
+              kredi kazanabilirsin.
             </AppText>
           </VStack>
         </VStack>

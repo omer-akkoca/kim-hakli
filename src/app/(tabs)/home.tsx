@@ -50,6 +50,8 @@ const HomePage = () => {
 
     openedStoryIdRef.current = closingStory.id;
     push('/daily_vote');
+    // Yalnızca ilgili alanlar değiştiğinde tetiklenir; nesne referansları bilinçli olarak dışarıda.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [closingStory?.id, pathname, user?.referral_source, user?.full_name, user?.gender, push]);
 
   return (
@@ -122,11 +124,7 @@ const HomePage = () => {
                     )}
                   />
                 </Box>
-                <AppBannerAd
-                  unitId={ADS.banner.home}
-                  size={BannerAdSize.INLINE_ADAPTIVE_BANNER}
-                  collapsible="bottom"
-                />
+                <AppBannerAd unitId={ADS.banner.home} size={BannerAdSize.INLINE_ADAPTIVE_BANNER} />
               </>
             )}
           </VStack>
