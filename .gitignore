@@ -41,7 +41,7 @@ yarn-error.*
 /ios
 /android
 
-# enviremont
+# environment & native service files
 .env
 GoogleService-Info.plist
 google-services.json
