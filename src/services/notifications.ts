@@ -1,8 +1,9 @@
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
-import { SavePushTokenParams } from '@/src/types';
 import { supabase } from '@/src/configs';
+import { DEACTIVATE_PUSH_TOKEN, SAVE_PUSH_TOKEN, STORAGE_KEYS } from '@/src/constants';
+import { storage } from '@/src/utils/storage';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -33,8 +34,7 @@ export const registerForPushNotificationsAsync = async (): Promise<string | null
 
   if (status !== 'granted') return null;
 
-  const projectId =
-    Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
+  const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
 
   if (!projectId) {
     throw new Error('EAS projectId bulunamadı.');
@@ -45,26 +45,34 @@ export const registerForPushNotificationsAsync = async (): Promise<string | null
   return token.data;
 };
 
-export const savePushToken = async ({ userId, token }: SavePushTokenParams) => {
-  const { data, error } = await supabase
-    .from('push_tokens')
-    .upsert(
-      {
-        user_id: userId,
-        token,
-        platform: Platform.OS === 'ios' ? 'ios' : 'android',
-        is_active: true,
-        last_seen_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      },
-      {
-        onConflict: 'token',
-      },
-    )
-    .select()
-    .single();
+/**
+ * Token'ı oturumdaki kullanıcıya bağlar. Aynı cihaz farklı bir hesapla
+ * kullanılırsa token yeni kullanıcıya taşınır (sunucu tarafı RPC).
+ */
+export const savePushToken = async (token: string) => {
+  const { error } = await supabase.rpc(SAVE_PUSH_TOKEN, {
+    p_token: token,
+    p_platform: Platform.OS === 'ios' ? 'ios' : 'android',
+  });
 
   if (error) throw error;
 
-  return data;
+  await storage.set(STORAGE_KEYS.PUSH_TOKEN, token);
+
+  return token;
+};
+
+/** Çıkışta bu cihazın token'ını pasifleştirir; hata akışı durdurmaz. */
+export const deactivateStoredPushToken = async () => {
+  const token = await storage.get<string>(STORAGE_KEYS.PUSH_TOKEN);
+
+  if (!token) return;
+
+  try {
+    await supabase.rpc(DEACTIVATE_PUSH_TOKEN, { p_token: token });
+  } catch {
+    // Ağ hatası çıkışı engellememeli.
+  } finally {
+    await storage.remove(STORAGE_KEYS.PUSH_TOKEN);
+  }
 };

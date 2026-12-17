@@ -1,9 +1,10 @@
 import React from 'react';
 import { Image } from 'expo-image';
-import { CreditVector, LOGO } from '@/assets';
+import { CreditVector } from '@/assets';
 import { Box, HStack } from '@/components/ui';
 import { IAllTimeLeaderboardUserWithAvatarUrl } from '@/src/types';
 import { useTheme } from '@/src/hooks';
+import { getLeaderAvatarSource } from './leaderAvatar';
 import { AppCard, AppText } from '../ui';
 interface LeaderSelfCardProps {
   profile: IAllTimeLeaderboardUserWithAvatarUrl;
@@ -12,11 +13,7 @@ interface LeaderSelfCardProps {
 const LeaderSelfCard: React.FC<LeaderSelfCardProps> = ({ profile }) => {
   const { colors } = useTheme();
 
-  const avatar = profile.avatar_path_url
-    ? { uri: profile.avatar_path_url }
-    : profile.avatar_url
-      ? { uri: profile.avatar_url }
-      : LOGO;
+  const avatar = getLeaderAvatarSource(profile);
 
   return (
     <AppCard style={{ borderWidth: 1.75, borderColor: colors.primary }}>

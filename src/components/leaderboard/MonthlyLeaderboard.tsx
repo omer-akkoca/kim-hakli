@@ -10,9 +10,8 @@ const MonthlyLeaderboard = () => {
     isRefetching,
   } = useGetMonthlyLeaderBoard();
 
-  const monthTitle = new Intl.DateTimeFormat('tr-TR', {
-    month: 'long',
-  }).format(new Date());
+  const monthName = new Intl.DateTimeFormat('tr-TR', { month: 'long' }).format(new Date());
+  const monthTitle = monthName.charAt(0).toLocaleUpperCase('tr-TR') + monthName.slice(1);
 
   return (
     <LeaderBoardList

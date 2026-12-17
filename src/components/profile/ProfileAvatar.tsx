@@ -19,10 +19,10 @@ const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
 }) => {
   const { user, profile_photo } = useAuth();
 
-  const uri = useMemo(() => {
-    if (profile_photo) return profile_photo;
-    if (user?.avatar_url) return user.avatar_url;
-  }, [user?.avatar_url, profile_photo]);
+  const uri = useMemo(
+    () => profile_photo ?? user?.avatar_url ?? undefined,
+    [user?.avatar_url, profile_photo],
+  );
 
   return (
     <Image

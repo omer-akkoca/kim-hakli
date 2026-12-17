@@ -15,7 +15,7 @@ export const profileSchema = z.object({
     .toUpperCase()
     .refine(
       (value) => value === '' || /^[A-F0-9]{8}$/.test(value),
-      'Davet kodu 8 karakterden oluşmalı.',
+      'Davet kodu 8 karakterden (0-9, A-F) oluşmalı.',
     )
     .optional(),
 });

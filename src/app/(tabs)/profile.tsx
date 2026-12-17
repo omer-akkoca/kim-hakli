@@ -36,7 +36,7 @@ export default function ProfilePage() {
 
   const { user, isAuthenticated } = useAuth();
 
-  const { data: stats } = useGetUserStoryStats(user?.id ?? '');
+  const { data: stats } = useGetUserStoryStats(user?.id);
 
   if (!isAuthenticated) return <AppBackground />;
 
@@ -124,11 +124,6 @@ export default function ProfilePage() {
               />
               <AppDivider />
               <ProfileTab icon={SettingsVector} label="Ayarlar" onPress={() => push('/settings')} />
-              {/*
-                <Divider className="bg-white/20" />
-                <ProfileTab icon={SupportVector} label="Destek" onPress={() => null} />
-              */}
-
               <AppDivider />
               <ProfileTab icon={AboutVector} label="Hakkında" onPress={() => push('/about')} />
             </VStack>

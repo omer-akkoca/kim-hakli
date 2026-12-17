@@ -6,7 +6,7 @@ export interface IUser {
   avatar_path?: string;
   provider: string;
   role: string;
-  status: 'active' | "deleted";
+  status: 'active' | 'deleted';
   credit_count: number;
   created_at: string;
   updated_at: string;
@@ -16,5 +16,5 @@ export interface IUser {
   referral_code: string;
 }
 
-export type genderType = "male" | "female" | "other" | undefined;
+export type genderType = 'male' | 'female' | 'other' | undefined;
 export type PlatformType = 'android' | 'ios';

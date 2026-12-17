@@ -1,4 +1,4 @@
 export { ProfileTab } from './ProfileTab';
 export { ProfileLogoutButton } from './ProfileLogoutButton';
-export { ProfileAvatar } from './ProfilAvatar';
+export { ProfileAvatar } from './ProfileAvatar';
 export { ProfileSettings } from './ProfileSettings';

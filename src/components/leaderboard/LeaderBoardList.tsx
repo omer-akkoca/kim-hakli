@@ -56,7 +56,7 @@ const LeaderBoardList: React.FC<LeaderBoardListProps> = ({
           <WatchAdBadge />
         </VStack>
       ) : null,
-    [data],
+    [data, colors.headline_75],
   );
 
   const ItemSeparatorComponent = useCallback(() => <AppDivider className="my-4" />, []);
@@ -65,7 +65,7 @@ const LeaderBoardList: React.FC<LeaderBoardListProps> = ({
     ({ item }: ListRenderItemInfo<IAllTimeLeaderboardUserWithAvatarUrl>) => (
       <LeaderListItem order={item.order} profile={item} />
     ),
-    [filteredLeaderboard],
+    [],
   );
 
   if (loading) return <AppLoading fullScreen />;

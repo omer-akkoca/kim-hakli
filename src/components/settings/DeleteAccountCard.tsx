@@ -1,13 +1,15 @@
 import React from 'react';
 import { DeleteVector, RightChevronVector } from '@/assets';
 import { HStack } from '@/components/ui';
-import { useModal, useTheme } from '@/src/hooks';
+import { useModal, useTheme, useToast } from '@/src/hooks';
+import { getErrorMessage } from '@/src/utils';
 import { useDeleteAccount, useSignOut } from '@/src/actions';
 import { AppText, AppCard, AppLoading } from '../ui';
 
 const DeleteAccountCard = () => {
   const { show } = useModal();
   const { colors } = useTheme();
+  const { show: showToast } = useToast();
 
   const { mutate: deleteAccount, isPending } = useDeleteAccount();
   const { mutate: signOut } = useSignOut();
@@ -26,6 +28,13 @@ const DeleteAccountCard = () => {
                   signOut();
                 }
               },
+              onError: (error) => {
+                showToast({
+                  type: 'error',
+                  title: 'Hesap silinemedi',
+                  description: getErrorMessage(error),
+                });
+              },
             });
           },
         },
@@ -38,10 +47,10 @@ const DeleteAccountCard = () => {
   };
 
   return (
-    <AppCard onPress={handleDeleteAccount}>
+    <AppCard onPress={isPending ? undefined : handleDeleteAccount}>
       <HStack className="p-4 items-center justify-between">
         {isPending ? (
-          <AppLoading fullScreen size={'small'} color={colors.error} />
+          <AppLoading fullScreen size="small" color={colors.error} />
         ) : (
           <>
             <HStack space="lg" className="items-center">

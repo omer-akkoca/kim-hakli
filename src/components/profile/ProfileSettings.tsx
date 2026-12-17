@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { TextInput } from 'react-native';
 import { Image } from 'expo-image';
 import { ImagePickerAsset } from 'expo-image-picker';
@@ -7,10 +7,10 @@ import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { DeleteVector, EditVector, PasteVector, SaveVector } from '@/assets';
-import { Box, Divider, HStack, VStack } from '@/components/ui';
+import { Box, HStack, VStack } from '@/components/ui';
 import { genderType } from '@/src/types';
 import { profileKeys, useCanApplyReferralCode, useUpdateProfile } from '@/src/actions';
-import { pickProfileImage } from '@/src/utils';
+import { getErrorMessage, pickProfileImage } from '@/src/utils';
 import { clearRefCode, setUser, useAppDispatch, useAppSelector } from '@/src/store';
 import { ProfileFormValues, profileSchema } from '@/src/schemas';
 import { useAppState, useTheme, useToast } from '@/src/hooks';
@@ -18,26 +18,32 @@ import {
   AppText,
   AppCard,
   AppAlert,
+  AppDivider,
   AppLoading,
   AppIconButton,
   AppPrimaryButton,
   AppSecondaryButton,
 } from '../ui';
-import { ProfileAvatar } from './ProfilAvatar';
+import { ProfileAvatar } from './ProfileAvatar';
 
 interface ProfileSettingsProps {
   onSave?: () => void;
 }
+
+const GENDER_OPTIONS: { value: Exclude<genderType, undefined>; label: string }[] = [
+  { value: 'male', label: 'Erkek' },
+  { value: 'female', label: 'Kadın' },
+  { value: 'other', label: 'Diğer' },
+];
 
 const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onSave }) => {
   const { colors } = useTheme();
   const { show } = useToast();
   const { refCode } = useAppState();
   const queryClient = useQueryClient();
-
   const dispatch = useAppDispatch();
 
-  const { user } = useAppSelector((state) => state.auth);
+  const user = useAppSelector((state) => state.auth.user);
 
   const { mutate, isPending } = useUpdateProfile();
   const { data: canApplyReferralCode = false, isLoading } = useCanApplyReferralCode(user?.id);
@@ -57,83 +63,89 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onSave }) => {
     },
   });
 
+  // Davet kodu uygulanamıyorsa gizli alandaki (linkten gelen) kod formu geçersiz kılmasın.
+  useEffect(() => {
+    if (!isLoading && !canApplyReferralCode) {
+      setValue('referralCode', '', { shouldValidate: true });
+    }
+  }, [isLoading, canApplyReferralCode, setValue]);
+
   const [photo, setPhoto] = useState<ImagePickerAsset | undefined>();
   const [gender, setGender] = useState<genderType>(user?.gender);
 
   const handleSelectPhoto = async () => {
     try {
       const asset = await pickProfileImage();
-      if (!asset) return;
-      setPhoto(asset);
-    } catch {
+      if (asset) setPhoto(asset);
+    } catch (error) {
       show({
         type: 'error',
         title: 'Hata',
-        description: 'Fotoğraf seçiminde bir hata meydana geldi.',
+        description: getErrorMessage(error, 'Fotoğraf seçiminde bir hata meydana geldi.'),
       });
     }
   };
 
   const handlePasteRefCode = async () => {
-    const copiedRefCode = await Clipboard.getStringAsync();
+    const copiedRefCode = (await Clipboard.getStringAsync()).trim().toUpperCase();
     if (copiedRefCode) {
-      setValue('referralCode', copiedRefCode);
+      setValue('referralCode', copiedRefCode, { shouldValidate: true, shouldDirty: true });
     }
   };
 
   const handleReset = () => {
-    reset();
+    reset({ fullName: user?.full_name ?? '', referralCode: refCode ?? '' });
     setPhoto(undefined);
     setGender(user?.gender);
   };
 
   const handleSave = (data: ProfileFormValues) => {
-    const { fullName, referralCode } = data;
-    mutate(
-      { fullName, referralCode, userId: user!.id, photo, gender },
-      {
-        onSuccess: (result) => {
-          const updatedUser = result.user;
-          const referral = result.referral;
-          const hasReferralCode = Boolean(referralCode?.trim());
+    if (!user) return;
 
+    // Davet kodu yalnızca uygulanabildiği (alan görünür olduğu) durumda gönderilir.
+    const referralCode = canApplyReferralCode ? data.referralCode?.trim() : undefined;
+    const hasReferralCode = Boolean(referralCode);
+
+    mutate(
+      { fullName: data.fullName, referralCode, userId: user.id, photo, gender },
+      {
+        onSuccess: ({ user: updatedUser, referral }) => {
           dispatch(setUser(updatedUser));
 
           if (photo) {
             queryClient.invalidateQueries({
               queryKey: profileKeys.avatar(updatedUser.id, updatedUser.avatar_path),
             });
+            setPhoto(undefined);
           }
 
-          if (hasReferralCode && referral.success) {
+          if (hasReferralCode) {
             dispatch(clearRefCode());
             queryClient.invalidateQueries({
               queryKey: profileKeys.canApplyReferralCode(updatedUser.id),
             });
+          }
+
+          if (hasReferralCode && referral.success) {
             show({
               type: 'success',
               title: 'Başarılı',
               description: 'Profiliniz güncellendi ve davet kodunuz başarıyla uygulandı.',
             });
           } else if (hasReferralCode) {
-            dispatch(clearRefCode());
             show({
-              type: 'error',
+              type: 'warning',
               title: 'Profil güncellendi',
-              description: referral.reason ?? 'Davet kodu uygulanamadı.',
+              description: getErrorMessage(referral.reason, 'Davet kodu uygulanamadı.'),
             });
           } else {
-            show({
-              type: 'success',
-              title: 'Başarılı',
-              description: 'Profiliniz güncellendi.',
-            });
+            show({ type: 'success', title: 'Başarılı', description: 'Profiliniz güncellendi.' });
           }
 
           onSave?.();
         },
         onError: (error) => {
-          show({ type: 'error', title: 'Hata', description: error.message });
+          show({ type: 'error', title: 'Hata', description: getErrorMessage(error) });
         },
       },
     );
@@ -182,7 +194,7 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onSave }) => {
                   className="p-4 m-0"
                   style={{ fontFamily: 'Inter-Medium', color: colors.headline }}
                   placeholderTextColor={colors.headline_50}
-                  placeholder={'Kullanıcı adınızı giriniz...'}
+                  placeholder="Kullanıcı adınızı giriniz..."
                   value={value}
                   onChangeText={onChange}
                   onBlur={onBlur}
@@ -190,9 +202,8 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onSave }) => {
               </AppCard>
               <AppAlert
                 message={
-                  error
-                    ? error.message!
-                    : 'Kullanıcı adınız diğer kullanıcılar tarafından görülebilir. Lütfen sizi temsil eden bir kullanıcı adı seçiniz.'
+                  error?.message ??
+                  'Kullanıcı adınız diğer kullanıcılar tarafından görülebilir. Lütfen sizi temsil eden bir kullanıcı adı seçiniz.'
                 }
                 type={error ? 'error' : 'warning'}
               />
@@ -205,66 +216,20 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onSave }) => {
           Cinsiyet
         </AppText>
         <HStack space="md">
-          <AppCard
-            flex
-            onPress={() => setGender('male')}
-            style={{
-              borderWidth: 1.75,
-              borderColor: gender === 'male' ? colors.primary : colors.transparent,
-            }}
-          >
-            <Box className="py-3">
-              <AppText
-                weight={gender === 'male' ? 500 : 400}
-                color={gender === 'male' ? 'primary' : 'headline'}
-                className="text-center text-base"
-              >
-                Erkek
-              </AppText>
-            </Box>
-          </AppCard>
-          <AppCard
-            flex
-            onPress={() => setGender('female')}
-            style={{
-              borderWidth: 1.75,
-              borderColor: gender === 'female' ? colors.primary : colors.transparent,
-            }}
-          >
-            <Box className="py-3">
-              <AppText
-                weight={gender === 'female' ? 500 : 400}
-                color={gender === 'female' ? 'primary' : 'headline'}
-                className="text-center text-base"
-              >
-                Kadın
-              </AppText>
-            </Box>
-          </AppCard>
-          <AppCard
-            flex
-            onPress={() => setGender('other')}
-            style={{
-              borderWidth: 1.75,
-              borderColor: gender === 'other' ? colors.primary : colors.transparent,
-            }}
-          >
-            <Box className="py-3">
-              <AppText
-                weight={gender === 'other' ? 500 : 400}
-                color={gender === 'other' ? 'primary' : 'headline'}
-                className="text-center text-base"
-              >
-                Diğer
-              </AppText>
-            </Box>
-          </AppCard>
+          {GENDER_OPTIONS.map((option) => (
+            <GenderCard
+              key={option.value}
+              label={option.label}
+              active={gender === option.value}
+              onPress={() => setGender(option.value)}
+            />
+          ))}
         </HStack>
       </VStack>
       {canApplyReferralCode ? (
         <VStack space="md">
           <AppText size={16} lineHeight={22} weight={600} color="headline" className="-tracking-2">
-            Referans Kodu
+            Davet Kodu
           </AppText>
           <Controller
             control={control}
@@ -277,7 +242,10 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onSave }) => {
                       className="flex-1 px-0 py-4 m-0"
                       style={{ fontFamily: 'Inter-Medium', color: colors.headline }}
                       placeholderTextColor={colors.headline_50}
-                      placeholder={'Referans kodunuzu giriniz...'}
+                      placeholder="Davet kodunuzu giriniz..."
+                      autoCapitalize="characters"
+                      autoCorrect={false}
+                      maxLength={8}
                       value={value}
                       onChangeText={onChange}
                       onBlur={onBlur}
@@ -285,16 +253,15 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onSave }) => {
                     <AppIconButton
                       icon={PasteVector}
                       onPress={handlePasteRefCode}
-                      color={'headline_50'}
+                      color="headline_50"
                       size={20}
                     />
                   </HStack>
                 </AppCard>
                 <AppAlert
                   message={
-                    error
-                      ? error.message!
-                      : 'Referans kodu, sizi davet eden kişinin size verdiği özel bir koddur. Eğer bir referans kodunuz yoksa bu alanı boş bırakabilirsiniz.'
+                    error?.message ??
+                    'Davet kodu, sizi davet eden kişinin size verdiği özel bir koddur. Eğer bir davet kodunuz yoksa bu alanı boş bırakabilirsiniz.'
                   }
                   type={error ? 'error' : 'warning'}
                 />
@@ -304,7 +271,7 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onSave }) => {
         </VStack>
       ) : null}
 
-      <Divider className="h-[1px] w-full bg-white/10" />
+      <AppDivider />
       <VStack space="lg">
         <AppPrimaryButton
           icon={SaveVector}
@@ -316,6 +283,34 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onSave }) => {
         <AppSecondaryButton icon={DeleteVector} label="İptal Et" onPress={handleReset} />
       </VStack>
     </VStack>
+  );
+};
+
+interface GenderCardProps {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}
+
+const GenderCard: React.FC<GenderCardProps> = ({ label, active, onPress }) => {
+  const { colors } = useTheme();
+
+  return (
+    <AppCard
+      flex
+      onPress={onPress}
+      style={{ borderWidth: 1.75, borderColor: active ? colors.primary : colors.transparent }}
+    >
+      <Box className="py-3">
+        <AppText
+          weight={active ? 500 : 400}
+          color={active ? 'primary' : 'headline'}
+          className="text-center text-base"
+        >
+          {label}
+        </AppText>
+      </Box>
+    </AppCard>
   );
 };
 
