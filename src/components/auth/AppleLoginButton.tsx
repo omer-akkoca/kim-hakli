@@ -3,8 +3,9 @@ import { Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { AppleVector } from '@/assets';
 import { HStack, Pressable } from '@/components/ui';
-import { useAppleSingIn } from '@/src/actions';
+import { useAppleSignIn } from '@/src/actions';
 import { useTheme, useToast } from '@/src/hooks';
+import { getErrorMessage } from '@/src/utils';
 import { AppText, AppLoading } from '../ui';
 
 const AppleLoginButton = () => {
@@ -12,24 +13,17 @@ const AppleLoginButton = () => {
   const { colors } = useTheme();
   const { show } = useToast();
 
-  const { mutate, isPending } = useAppleSingIn();
-
-  const onSuccess = () => router.replace('/');
+  const { mutate, isPending } = useAppleSignIn();
 
   const handleApple = () => {
     mutate(undefined, {
-      onError: (error: Error) => {
-        show({
-          type: 'error',
-          title: 'Giriş yapılamadı',
-          description: error.message,
-        });
+      onError: (error) => {
+        show({ type: 'error', title: 'Giriş yapılamadı', description: getErrorMessage(error) });
       },
-      onSuccess: (result) => {
-        if (result.cancelled) return;
+      onSuccess: ({ cancelled }) => {
+        if (cancelled) return;
 
-        onSuccess();
-
+        router.replace('/');
         show({
           type: 'success',
           title: 'Hoş geldin!',
@@ -39,20 +33,21 @@ const AppleLoginButton = () => {
     });
   };
 
-  if (Platform.OS === 'android') return null;
+  if (Platform.OS !== 'ios') return null;
 
   return (
     <Pressable
       onPress={handleApple}
+      disabled={isPending}
       style={{ backgroundColor: colors.white }}
       className="w-full h-button rounded-button px-6"
     >
       {isPending ? (
-        <AppLoading fullScreen size={'small'} />
+        <AppLoading fullScreen size="small" />
       ) : (
         <HStack space="lg" className="flex-1 items-center">
           <AppleVector width={24} height={24} />
-          <AppText className="flex-1 text-center text-black" size={14} weight={600}>
+          <AppText className="flex-1 text-center" color="black" size={14} weight={600}>
             Apple ile Devam Et
           </AppText>
         </HStack>

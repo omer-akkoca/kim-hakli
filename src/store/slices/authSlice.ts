@@ -1,6 +1,6 @@
-import { IUser } from '@/src/types';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { Session } from '@supabase/supabase-js';
+import { IUser } from '@/src/types';
 
 interface AuthState {
   session: Session | null;
@@ -26,7 +26,14 @@ const authSlice = createSlice({
       state.loading = action.payload;
     },
     setSession: (state, action: PayloadAction<Session | null>) => {
+      const previousUserId = state.session?.user.id;
       state.session = action.payload;
+
+      // Yeni bir kullanıcı oturumu geldiğinde profil yüklenene kadar yükleniyor say;
+      // böylece yönlendirme profil bilgisi gelmeden yapılmaz.
+      if (action.payload?.user && action.payload.user.id !== previousUserId) {
+        state.loading = true;
+      }
     },
     setUser: (state, action: PayloadAction<IUser>) => {
       state.user = action.payload;
@@ -36,15 +43,11 @@ const authSlice = createSlice({
     },
     setReferralSource: (state, action: PayloadAction<string>) => {
       if (state.user) {
-        const newUser = { ...state.user, referral_source: action.payload };
-        state.user = newUser;
+        state.user.referral_source = action.payload;
       }
     },
     setTotalCredits: (state, action: PayloadAction<number>) => {
       state.total_credits = action.payload;
-    },
-    decreaseCredit: (state, action: PayloadAction<number>) => {
-      state.total_credits -= action.payload;
     },
     increaseCredit: (state, action: PayloadAction<number>) => {
       state.total_credits += action.payload;
@@ -64,7 +67,6 @@ export const {
   setSession,
   setUser,
   resetAuth,
-  decreaseCredit,
   setProfilePhoto,
   setReferralSource,
   increaseCredit,

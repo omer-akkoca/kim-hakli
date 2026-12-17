@@ -3,11 +3,6 @@ import { CreditFilter } from './common';
 import { StoryArtStyle } from './story';
 import { genderType } from './user';
 
-// profile actions
-export interface GetProfileParams {
-  userId: string;
-}
-
 // story
 
 export interface UnlockStoryParams {
@@ -23,6 +18,10 @@ export interface GetStoriesParams {
   artStyle?: StoryArtStyle | null;
   categoryCode?: string | null;
   creditFilter?: CreditFilter;
+  /** Giriş yapmış kullanıcının oy verdiği hikayeleri listeden çıkar. */
+  hideVoted?: boolean;
+  /** hideVoted için gerekli; önbellek anahtarının kullanıcıya özel olmasını da sağlar. */
+  userId?: string;
   page?: number;
   limit?: number;
 }
@@ -54,12 +53,12 @@ export interface GetStoryAccessParams {
   storyId: string;
 }
 
-export type SavePushTokenParams = {
-  userId: string;
-  token: string;
-};
-
 export interface VoteStoryParams {
   storyId: string;
   sideId: string;
+}
+
+export interface EmailCredentials {
+  email: string;
+  password: string;
 }

@@ -1,20 +1,19 @@
 import React from 'react';
 import { ImageBackground, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { LOGIN_BG, LOGIN_TEXT, PersonVector } from '@/assets';
 import { Box, HStack, Image, LinearGradient, Pressable, VStack } from '@/components/ui';
-import { AppleLoginButton, AppText, GoogleLoginButton } from '@/src/components';
+import { AppleLoginButton, AppText, EmailLoginButton, GoogleLoginButton } from '@/src/components';
 import { useTheme } from '@/src/hooks';
+import { PRIVACY_URL, TERMS_URL } from '@/src/constants';
 
 const LoginPage = () => {
-  const { ref } = useLocalSearchParams<{ ref?: string }>();
-
   const { colors } = useTheme();
   const { bottom } = useSafeAreaInsets();
   const { replace } = useRouter();
 
-  const onSuccess = () => replace('/');
+  const continueAsGuest = () => replace('/');
 
   return (
     <Box className="flex-1">
@@ -57,8 +56,9 @@ const LoginPage = () => {
               <VStack space="lg" className="w-full px-1 my-8">
                 <GoogleLoginButton />
                 <AppleLoginButton />
+                <EmailLoginButton />
                 <Pressable
-                  onPress={onSuccess}
+                  onPress={continueAsGuest}
                   style={{ backgroundColor: colors.loginButton, borderColor: colors.primary }}
                   className="w-full h-button rounded-button border px-6"
                 >
@@ -73,19 +73,11 @@ const LoginPage = () => {
               {/* Terms Text  */}
               <AppText color="title" className="w-11/12 text-center" size={13} weight={400}>
                 Devam ederek,{' '}
-                <AppText
-                  color="primary"
-                  weight={500}
-                  onPress={() => Linking.openURL('https://kimhakli.tr/terms-of-use')}
-                >
+                <AppText color="primary" weight={500} onPress={() => Linking.openURL(TERMS_URL)}>
                   Kullanım Şartları
                 </AppText>{' '}
                 ve{' '}
-                <AppText
-                  color="primary"
-                  weight={500}
-                  onPress={() => Linking.openURL('https://kimhakli.tr/privacy-policy')}
-                >
+                <AppText color="primary" weight={500} onPress={() => Linking.openURL(PRIVACY_URL)}>
                   Gizlilik Politikası
                 </AppText>
                 {"'"}nı kabul etmiş olursunuz.

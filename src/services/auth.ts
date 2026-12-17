@@ -1,10 +1,11 @@
-import { supabase } from '@/src/configs';
+import { Platform } from 'react-native';
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 import { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { Platform } from 'react-native';
-
-export const getSession = async () => await supabase.auth.getSession();
+import { supabase } from '@/src/configs';
+import { EmailCredentials, IUser } from '@/src/types';
+import { deactivateStoredPushToken } from './notifications';
+import { getProfile } from './profile';
 
 export const onAuthStateChanged = (
   callback: (event: AuthChangeEvent, session: Session | null) => void | Promise<void>,
@@ -42,8 +43,8 @@ export async function signInWithGoogle(): Promise<{ cancelled: boolean }> {
     if (error) throw error;
 
     return { cancelled: false };
-  } catch (error: any) {
-    if (error.code === statusCodes.SIGN_IN_CANCELLED) {
+  } catch (error) {
+    if ((error as { code?: string })?.code === statusCodes.SIGN_IN_CANCELLED) {
       return { cancelled: true };
     }
 
@@ -51,7 +52,7 @@ export async function signInWithGoogle(): Promise<{ cancelled: boolean }> {
   }
 }
 
-export async function signInWithApple() {
+export async function signInWithApple(): Promise<{ cancelled: boolean }> {
   try {
     const credential = await AppleAuthentication.signInAsync({
       requestedScopes: [
@@ -72,8 +73,8 @@ export async function signInWithApple() {
     if (error) throw error;
 
     return { cancelled: false };
-  } catch (error: any) {
-    if (error.code === 'ERR_REQUEST_CANCELED') {
+  } catch (error) {
+    if ((error as { code?: string })?.code === 'ERR_REQUEST_CANCELED') {
       return { cancelled: true };
     }
 
@@ -81,23 +82,65 @@ export async function signInWithApple() {
   }
 }
 
+export async function signInWithEmail({ email, password }: EmailCredentials) {
+  const { error } = await supabase.auth.signInWithPassword({
+    email: email.trim().toLowerCase(),
+    password,
+  });
+
+  if (error) throw error;
+
+  return true;
+}
+
+/**
+ * Kayıt olur. Supabase'de "Confirm email" açıksa oturum dönmez;
+ * bu durumda `needsConfirmation: true` döner ve kullanıcıdan e-postasını doğrulaması istenir.
+ */
+export async function signUpWithEmail({
+  email,
+  password,
+}: EmailCredentials): Promise<{ needsConfirmation: boolean }> {
+  const { data, error } = await supabase.auth.signUp({
+    email: email.trim().toLowerCase(),
+    password,
+  });
+
+  if (error) throw error;
+
+  // Kayıtlı bir e-posta ile tekrar kayıt denenirse Supabase hata yerine
+  // kimliği (identities) boş bir kullanıcı döner.
+  if (data.user && data.user.identities?.length === 0) {
+    throw Object.assign(new Error('user_already_exists'), { code: 'user_already_exists' });
+  }
+
+  return { needsConfirmation: !data.session };
+}
+
 export async function signOut() {
+  // Oturum kapanmadan önce bu cihazın token'ını pasifleştir (RLS için oturum gerekli).
+  await deactivateStoredPushToken();
+
   const { error } = await supabase.auth.signOut();
 
   if (error) throw error;
 
-  const googleUser = GoogleSignin.getCurrentUser();
-
-  if (googleUser) {
+  if (GoogleSignin.getCurrentUser()) {
     try {
       await GoogleSignin.signOut();
-    } catch {}
+    } catch {
+      // Google oturumu zaten kapalıysa yok say.
+    }
   }
 
   return true;
 }
 
-export const createUser = async (user: User) => {
+/**
+ * Oturum açan kullanıcı için profil satırı oluşturur. Satır zaten varsa
+ * (ON CONFLICT DO NOTHING) mevcut profil okunur.
+ */
+export const createUser = async (user: User): Promise<IUser | null> => {
   const provider = user.app_metadata?.provider ?? user.app_metadata?.providers?.[0] ?? null;
 
   const { error, data } = await supabase
@@ -118,9 +161,9 @@ export const createUser = async (user: User) => {
       },
     )
     .select()
-    .single();
+    .maybeSingle();
 
   if (error) throw error;
 
-  return data;
+  return data ?? (await getProfile(user.id));
 };
