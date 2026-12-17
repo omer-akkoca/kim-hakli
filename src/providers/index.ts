@@ -3,5 +3,4 @@ export * from './ModalProvider';
 export * from './AppInitializer';
 export * from './ToastProvider';
 export * from './NotificationObserver';
-export * from './RewardProvider';
 export * from './ThemeProvider';

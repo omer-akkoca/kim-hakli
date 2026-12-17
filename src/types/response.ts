@@ -4,8 +4,9 @@ import { IUser } from './user';
 export interface UnlockStoryResponse {
   success: boolean;
   already_unlocked: boolean;
-  credits_spent?: number;
-  remaining_credit?: number;
+  credits_spent: number;
+  /** Kalan bakiye (credit_transactions toplamı; gösterilen bakiye ile aynı). */
+  remaining_credit: number;
 }
 
 export interface VoteStoryResponse {
@@ -83,6 +84,12 @@ export interface GetMyTotalCreditsResponse {
 export interface GetStoryImagesResponse {
   path: string;
   signedUrl: string;
+}
+
+export interface AdRewardStatusResponse {
+  status: 'pending' | 'credited' | 'limit_reached' | 'invalid_user';
+  earned_credit?: number;
+  remaining_ads?: number;
 }
 
 export interface ClaimAdRewardResponse {

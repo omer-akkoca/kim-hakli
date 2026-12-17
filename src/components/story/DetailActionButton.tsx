@@ -2,9 +2,10 @@ import React from 'react';
 import { useRouter } from 'expo-router';
 import { Book6Vector, ChartVector, LockCircleVector, LoopVector } from '@/assets';
 import { GetStoryAccessResponse, IStory } from '@/src/types';
-import { useUnlockStory } from '@/src/actions/story';
+import { useUnlockStory } from '@/src/actions';
 import { useAuth, useModal, useToast } from '@/src/hooks';
-import { decreaseCredit, useAppDispatch } from '@/src/store';
+import { setTotalCredits, useAppDispatch } from '@/src/store';
+import { getErrorMessage } from '@/src/utils';
 import { AppPrimaryButton, AppSecondaryButton } from '../ui';
 
 interface DetailActionButtonProps {
@@ -23,41 +24,50 @@ const DetailActionButton: React.FC<DetailActionButtonProps> = ({ story, storyAcc
 
   const { mutate, isPending } = useUnlockStory(user?.id);
 
-  const handleReadStory = () => {
-    push({ pathname: `/story/read/${storyId}` as any, params: { status: story.status } });
+  const goToRead = () => {
+    push({ pathname: '/story/read/[id]', params: { id: storyId, status: story.status } });
   };
 
-  const handleUnlockStory = async () => {
+  const goToResults = () => push(`/story/voteResult/${storyId}`);
+
+  const handleUnlockStory = () => {
     if (!user) {
       showModal({
         title: 'Devam Et',
         subtitle: 'Hikayeyi okumaya devam etmek için lütfen giriş yapınız.',
         buttons: [
-          {
-            label: 'Giriş Yap',
-            onPress: () => push('/auth/login'),
-          },
-          {
-            label: 'Daha Sonra',
-          },
+          { label: 'Giriş Yap', onPress: () => push('/auth/login') },
+          { label: 'Daha Sonra' },
         ],
       });
       return;
     }
+
     mutate(
-      { storyId: storyId },
+      { storyId },
       {
-        onSuccess: ({ success }) => {
-          if (success) {
-            dispatch(decreaseCredit(story!.credit_cost));
-            push(`/story/read/${storyId}`);
+        onSuccess: (result) => {
+          if (!result.success) {
+            showToast({
+              type: 'error',
+              title: 'Hikaye Kilidi Açılamadı',
+              description: getErrorMessage(null),
+            });
+            return;
           }
+
+          // Sunucunun döndürdüğü kalan bakiye, gösterilen bakiyeyle aynı defterden hesaplanır.
+          if (typeof result.remaining_credit === 'number') {
+            dispatch(setTotalCredits(result.remaining_credit));
+          }
+
+          goToRead();
         },
         onError: (error) => {
           showToast({
             type: 'error',
             title: 'Hikaye Kilidi Açılamadı',
-            description: error.message,
+            description: getErrorMessage(error),
           });
         },
       },
@@ -67,39 +77,27 @@ const DetailActionButton: React.FC<DetailActionButtonProps> = ({ story, storyAcc
   if (story.status === 'completed')
     return (
       <>
-        <AppPrimaryButton
-          icon={Book6Vector}
-          label={'Hikayeyi Oku'}
-          onPress={handleReadStory}
-          flex
-        />
-        <AppSecondaryButton
-          icon={ChartVector}
-          label={'Sonuçları Gör'}
-          onPress={() => push(`/story/voteResult/${storyId}`)}
-          flex
-        />
+        <AppPrimaryButton icon={Book6Vector} label="Hikayeyi Oku" onPress={goToRead} flex />
+        <AppSecondaryButton icon={ChartVector} label="Sonuçları Gör" onPress={goToResults} flex />
       </>
     );
 
-  return storyAccess && storyAccess.unlocked ? (
-    <>
-      <AppPrimaryButton
-        icon={storyAccess.voted ? LoopVector : Book6Vector}
-        label={storyAccess.voted ? 'Tekrar Oku' : 'Hikayeyi Oku'}
-        onPress={handleReadStory}
-        flex
-      />
-      {storyAccess.voted ? (
-        <AppSecondaryButton
-          icon={ChartVector}
-          label={'Sonuçları Gör'}
-          onPress={() => push(`/story/voteResult/${storyId}`)}
+  if (storyAccess?.unlocked)
+    return (
+      <>
+        <AppPrimaryButton
+          icon={storyAccess.voted ? LoopVector : Book6Vector}
+          label={storyAccess.voted ? 'Tekrar Oku' : 'Hikayeyi Oku'}
+          onPress={goToRead}
           flex
         />
-      ) : null}
-    </>
-  ) : (
+        {storyAccess.voted ? (
+          <AppSecondaryButton icon={ChartVector} label="Sonuçları Gör" onPress={goToResults} flex />
+        ) : null}
+      </>
+    );
+
+  return (
     <AppPrimaryButton
       icon={LockCircleVector}
       label="Hikaye Kilidini Aç"

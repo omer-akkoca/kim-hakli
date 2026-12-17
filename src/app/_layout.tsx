@@ -8,7 +8,6 @@ import {
   AuthProvider,
   ModalProvider,
   NotificationObserver,
-  RewardProvider,
   ThemeProvider,
   ToastProvider,
 } from '@/src/providers';
@@ -29,7 +28,6 @@ const providersConfig: ProviderConfig[] = [
   { component: GluestackUIProvider },
   { component: ModalProvider },
   { component: ToastProvider },
-  { component: RewardProvider },
   { component: AuthProvider },
   { component: AppInitializer },
   { component: NotificationObserver },

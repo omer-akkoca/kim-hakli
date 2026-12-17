@@ -35,7 +35,7 @@ const CreditBadge: React.FC<CreditBadgeProps> = ({
     );
   } else {
     return (
-      <HStack space="sm" className=" items-center">
+      <HStack space="sm" className="items-center">
         <CreditVector width={14} height={14} color={colors[color]} />
         <CreditText credit={credit} withNumber={withNumber} withBg={withBg} />
       </HStack>
@@ -48,7 +48,10 @@ const CreditText: React.FC<{ credit: number; withNumber?: boolean; withBg: boole
   withNumber,
   withBg,
 }) => {
-  const creditLabel = useMemo(() => (credit !== 0 || withNumber ? credit : 'Kredisiz'), [credit]);
+  const creditLabel = useMemo(
+    () => (credit !== 0 || withNumber ? credit : 'Kredisiz'),
+    [credit, withNumber],
+  );
   return (
     <AppText size={12} lineHeight={14} weight={600} color={withBg ? 'title' : 'headline'}>
       {creditLabel}

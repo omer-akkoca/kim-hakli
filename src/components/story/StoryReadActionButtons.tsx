@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { useRouter } from 'expo-router';
 import { ChartVector, CrossVector, VoteVector } from '@/assets';
 import { Box, HStack } from '@/components/ui';
@@ -11,9 +11,8 @@ import { AppIconButton, AppPrimaryButton } from '../ui';
 
 interface StoryReadActionButtonsProps {
   storyId: string;
-  storyStatus: StoryStatus;
+  storyStatus?: StoryStatus;
   activeIndex: number;
-  setActiveIndex: React.Dispatch<React.SetStateAction<number>>;
   length: number;
 }
 
@@ -28,20 +27,16 @@ const StoryReadActionButtons: React.FC<StoryReadActionButtonsProps> = ({
 
   const { data, isLoading } = useStoryAccess({ storyId, userId: user?.id });
 
-  const voted = useMemo(() => (data ? data.voted : false), [data]);
+  const voted = data?.voted ?? false;
+  const isCompleted = storyStatus === 'completed';
 
   const handleNavigate = () => {
-    if (storyStatus === 'completed') {
+    if (isCompleted || voted) {
       push(`/story/voteResult/${storyId}`);
       return;
     }
-    if (data) {
-      if (data.voted) {
-        push(`/story/voteResult/${storyId}`);
-      } else {
-        push(`/story/vote/${storyId}`);
-      }
-    }
+
+    push(`/story/vote/${storyId}`);
   };
 
   return (
@@ -49,8 +44,8 @@ const StoryReadActionButtons: React.FC<StoryReadActionButtonsProps> = ({
       <Box className="items-center justify-center">
         <AppIconButton icon={CrossVector} onPress={back} withBg color="title" />
       </Box>
-      {storyStatus === 'completed' ? (
-        <AppPrimaryButton icon={VoteVector} label={'Sonucu Gör'} onPress={handleNavigate} flex />
+      {isCompleted ? (
+        <AppPrimaryButton icon={ChartVector} label="Sonucu Gör" onPress={handleNavigate} flex />
       ) : (
         <AppPrimaryButton
           icon={voted ? ChartVector : VoteVector}
