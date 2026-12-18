@@ -113,6 +113,7 @@ export default ({ config }) => ({
     supportsTablet: false,
     googleServicesFile: process.env.GOOGLE_SERVICES_PLIST ?? './GoogleService-Info.plist',
     bundleIdentifier: 'com.oakkoca.kimhakli',
+    appleTeamId: 'HJ9CQBWJPC',
     usesAppleSignIn: true,
     buildNumber: '41',
     infoPlist: {
