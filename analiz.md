@@ -411,9 +411,10 @@ Aşağıdakiler koddan yapılamıyor; panellerden senin yapman gerekiyor. **Yeni
 
 ### 10.6 Build, sürüm ve dağıtım
 
-- [ ] 🔴 **Yeni EAS build al (iOS ve Android).** Native değişiklikler var: `expo-tracking-transparency`, `expo-file-system`, Info.plist (ATT + SKAdNetwork), `userInterfaceStyle: 'automatic'`. OTA güncelleme yetmez.
+- [x] 🔴 **Yeni EAS build al (iOS ve Android).** Native değişiklikler var: `expo-tracking-transparency`, `expo-file-system`, Info.plist (ATT + SKAdNetwork), `userInterfaceStyle: 'automatic'`. OTA güncelleme yetmez.
   - Sürüm artırma kuralı: `package.json` → `version`, `app.config.js` → `ios.buildNumber` ve `android.versionCode`.
   - `eas build --platform android --profile production` / `eas build --platform ios --profile production` → `eas submit --platform ios`
+  - ✅ 18 Aralık 2026: 1.8.7 (build 41) Android AAB ve iOS build alındı; iOS App Store Connect'e gönderildi. Android AAB Play Console'a elle yüklenmeli.
 - [ ] 🟠 **EAS ortam değişkenleri (expo.dev → Project → Environment variables):** yalnızca `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_WEB_CLIENT_ID` gerekli. Eski Firebase değişkenleri silinebilir. Yerel `.env` dosyandaki Firebase değişkenleri de artık kullanılmıyor.
 - [ ] 🔴 **Bölüm 7'deki manuel test listesini** production build üzerinde uygula. Ek olarak:
   - iOS'ta ilk açılışta (AB dışında) ATT sorusunun çıktığını,
