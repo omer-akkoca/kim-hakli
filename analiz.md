@@ -415,7 +415,8 @@ Aşağıdakiler koddan yapılamıyor; panellerden senin yapman gerekiyor. **Yeni
   - Sürüm artırma kuralı: `package.json` → `version`, `app.config.js` → `ios.buildNumber` ve `android.versionCode`.
   - `eas build --platform android --profile production` / `eas build --platform ios --profile production` → `eas submit --platform ios`
   - ✅ 18 Aralık 2026: 1.8.7 (build 41) Android AAB ve iOS build alındı; iOS App Store Connect'e gönderildi. Android AAB Play Console'a elle yüklenmeli.
-- [ ] 🟠 **EAS ortam değişkenleri (expo.dev → Project → Environment variables):** yalnızca `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_WEB_CLIENT_ID` gerekli. Eski Firebase değişkenleri silinebilir. Yerel `.env` dosyandaki Firebase değişkenleri de artık kullanılmıyor.
+- [x] 🟠 **EAS ortam değişkenleri (expo.dev → Project → Environment variables):** yalnızca `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_WEB_CLIENT_ID` gerekli. Eski Firebase değişkenleri silinebilir. Yerel `.env` dosyandaki Firebase değişkenleri de artık kullanılmıyor.
+  - ✅ 18 Aralık 2026: EAS production ortamından 7 Firebase değişkeni, `EXPO_PUBLIC_STORAGE_BASE_URL`, `EXPO_PUBLIC_ANDROID_CLIENT_ID` ve `EXPO_PUBLIC_IOS_CLIENT_ID` silindi. Kalanlar: 3 `EXPO_PUBLIC_*` + `GOOGLE_SERVICES_JSON` / `GOOGLE_SERVICES_PLIST` (app.config.js kullanıyor, silinmemeli). Yerel `.env` de aynı şekilde temizlendi.
 - [ ] 🔴 **Bölüm 7'deki manuel test listesini** production build üzerinde uygula. Ek olarak:
   - iOS'ta ilk açılışta (AB dışında) ATT sorusunun çıktığını,
   - AB VPN'i ile onay formunun çıktığını ve Ayarlar'da "Reklam Gizlilik Tercihleri"nin göründüğünü,
