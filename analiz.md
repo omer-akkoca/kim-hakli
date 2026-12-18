@@ -384,19 +384,30 @@ Aşağıdakiler koddan yapılamıyor; panellerden senin yapman gerekiyor. **Yeni
 
 ### 10.4 Apple Developer / App Store Connect
 
-- [ ] 🔴 **`ios.appleTeamId` ekle:** `@bacons/apple-targets` (bildirim servis eklentisi) Team ID olmadan iOS build'inde hata verebilir. Team ID'yi Apple Developer → Membership sayfasından al ve [app.config.js](app.config.js) içinde `ios: { appleTeamId: 'XXXXXXXXXX' }` olarak ekle (ya da bana ver, ben ekleyeyim).
-- [ ] 🔴 **App Store Connect → App Privacy** bölümünü güncelle (yoksa Guideline 5.1.2 nedeniyle ret riski var):
+- [x] 🔴 **`ios.appleTeamId` ekle:** _(Yapıldı: `HJ9CQBWJPC`)_ `@bacons/apple-targets` (bildirim servis eklentisi) Team ID olmadan iOS build'inde hata verebilir. Team ID'yi Apple Developer → Membership sayfasından al ve [app.config.js](app.config.js) içinde `ios: { appleTeamId: 'XXXXXXXXXX' }` olarak ekle (ya da bana ver, ben ekleyeyim).
+- [x] 🔴 **App Store Connect → App Privacy** bölümünü güncelle (yoksa Guideline 5.1.2 nedeniyle ret riski var):
   - **Tracking: Yes.** Artık ATT isteniyor ve IDFA reklam için kullanılıyor. "Data Used to Track You" altında _Identifiers → Device ID_ ve _Usage Data → Advertising Data_ işaretlenmeli.
   - **Contact Info → Email Address** (e-posta ile giriş ve Google/Apple girişi), **Name** (kullanıcı adı), **User Content → Photos** (profil fotoğrafı), **Identifiers → User ID**.
-- [ ] 🔴 **Hesap silme (Guideline 5.1.1(v)):** uygulama hesabı _soft delete_ ile siliyor. App Review notlarında hesap silmenin nasıl yapıldığını (Profil → Ayarlar → Hesabımı Sil) yaz. Destek sayfasında (`kimhakli.tr/support`) silme talebinin verilerin silinmesiyle sonuçlandığını açıkla. Apple gerçek silme bekleyebilir; ret gelirse tam silmeye geçmemiz gerekir.
-- [ ] 🟠 **Push Notifications / Notification Service Extension** için Apple Developer'da App ID ve provisioning profile'ların güncel olduğunu kontrol et (EAS genelde otomatik yönetir).
+  - ✅ 18 Aralık 2026: Form dolduruldu (değişiklikler yayındaki uygulamada anında geçerli). Beyan edilenler:
+    - _Tracking (linked değil):_ Device ID, Advertising Data, Coarse Location (reklam SDK'sı IP'den çıkarıyor).
+    - _Tracking ve linked:_ Product Interaction (oylar, açılan hikayeler, reklam SDK'sı).
+    - _Linked:_ Name, Email Address, Photos, User ID, Other Data (cinsiyet, referral_source).
+    - _Linked değil:_ Crash Data, Performance Data.
+    - Privacy Policy URL değişikliği yeni sürüm gerektiriyor; gerekirse bir sonraki iOS sürümünde güncellenecek.
+- [x] 🔴 **Hesap silme (Guideline 5.1.1(v)):** uygulama hesabı _soft delete_ ile siliyor. App Review notlarında hesap silmenin nasıl yapıldığını (Profil → Ayarlar → Hesabımı Sil) yaz. Destek sayfasında (`kimhakli.tr/support`) silme talebinin verilerin silinmesiyle sonuçlandığını açıkla. Apple gerçek silme bekleyebilir; ret gelirse tam silmeye geçmemiz gerekir.
+  - Karar: soft delete kalıyor. Silinmiş hesap giriş yapınca "Hesabınız Silinmiş" modalı çıkıyor ve uygulamaya alınmıyor. Sunucuda `vote_story` / `claim_ad_reward` / `save_push_token` silinmiş hesabı `ACCOUNT_DELETED` ile reddediyor (`20261218000000_block_deleted_accounts.sql`). App Review notu ve destek metni "veriler silinir" dememeli; "hesap kapatılır, profil gizlenir" demeli.
+  - ✅ App Store Connect (1.8.7): Sign-in bilgisi (`applereview@kimhakli.tr`) ve hesap silme notu girildi; migration canlıya uygulandı.
+  - ⏳ Build 41 (1.8.7) ile gönderilecek; yeni onay metni bu build'de. Ret gelirse kalıcı silmeye geçmek gerekir. Apple test hesabını silerse sonraki sürümden önce `users.status` → `active` yapılmalı.
+- [x] 🟠 **Push Notifications / Notification Service Extension** için Apple Developer'da App ID ve provisioning profile'ların güncel olduğunu kontrol et (EAS genelde otomatik yönetir).
 
 ### 10.5 Google Play Console
 
-- [ ] 🔴 **App content → Data safety** formunu güncelle: e-posta adresi, ad, fotoğraf, kullanıcı kimliği, **Advertising ID** (reklam), uygulama etkileşimleri. Veriler aktarımda şifreleniyor; kullanıcı silme talep edebiliyor.
-- [ ] 🔴 **App content → Ads:** "Uygulama reklam içerir: Evet" olarak işaretli olmalı.
-- [ ] 🔴 **App content → Data deletion / Account deletion URL:** Play Store, uygulamayı kurmadan da hesap silme talebi yapılabilecek bir web bağlantısı ister. `kimhakli.tr` üzerinde bir hesap silme sayfası (ya da destek formu) olmalı ve bağlantısı buraya girilmeli.
-- [ ] 🟠 **Advertising ID beyanı:** `AD_ID` izni manifestte var; Play Console → App content → Advertising ID beyanı "Evet, reklam için kullanılıyor" olmalı.
+- [x] 🔴 **App content → Data safety** formunu güncelle: e-posta adresi, ad, fotoğraf, kullanıcı kimliği, **Advertising ID** (reklam), uygulama etkileşimleri. Veriler aktarımda şifreleniyor; kullanıcı silme talep edebiliyor.
+- [x] 🔴 **App content → Ads:** "Uygulama reklam içerir: Evet" olarak işaretli olmalı.
+- [x] 🔴 **App content → Data deletion / Account deletion URL:** Play Store, uygulamayı kurmadan da hesap silme talebi yapılabilecek bir web bağlantısı ister. `kimhakli.tr` üzerinde bir hesap silme sayfası (ya da destek formu) olmalı ve bağlantısı buraya girilmeli.
+  - ✅ 18 Aralık 2026: Veri güvenliği formuna `https://kimhakli.tr/privacy-policy` girildi (13. madde "Hesap Silme", talep yolu: kim.hakli.contact@gmail.com).
+  - [ ] 🟠 13. madde güncellenecek: uygulama içi adımlar (Profil → Ayarlar → Hesabımı Sil), silinen/saklanan veri türleri ve saklama süresi. ⚠️ Metin şu an "kalıcı olarak silinir" diyor, ama `delete-account` yalnızca soft delete yapıyor (veriler süresiz kalıyor). Metin ile backend davranışı birbirini tutmalı.
+- [x] 🟠 **Advertising ID beyanı:** `AD_ID` izni manifestte var; Play Console → App content → Advertising ID beyanı "Evet, reklam için kullanılıyor" olmalı.
 
 ### 10.6 Build, sürüm ve dağıtım
 
