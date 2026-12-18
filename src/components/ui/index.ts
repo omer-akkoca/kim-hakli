@@ -18,3 +18,4 @@ export { AppNamedLogo } from './AppNamedLogo';
 export { AppSplash } from './AppSplash';
 export { AppNoInternet } from './AppNoInternet';
 export { AppStateScreen } from './AppStateScreen';
+export { AppInput } from './AppInput';

@@ -1,9 +1,10 @@
 import React from 'react';
 import { Image } from 'expo-image';
-import { CreditVector, CrownVector, LOGO } from '@/assets';
+import { CreditVector, CrownVector } from '@/assets';
 import { Box, HStack, VStack } from '@/components/ui';
 import { IAllTimeLeaderboardUserWithAvatarUrl } from '@/src/types';
 import { useAuth, useTheme } from '@/src/hooks';
+import { getLeaderAvatarSource } from './leaderAvatar';
 import { AppText, AppCard } from '../ui';
 
 interface LeaderCardProps {
@@ -16,11 +17,7 @@ const LeaderCard: React.FC<LeaderCardProps> = ({ leader }) => {
 
   if (!leader) return null;
 
-  const avatar = leader.avatar_path_url
-    ? { uri: leader.avatar_path_url }
-    : leader.avatar_url
-      ? { uri: leader.avatar_url }
-      : LOGO;
+  const avatar = getLeaderAvatarSource(leader);
 
   const isLeader = user?.id === leader.id;
 

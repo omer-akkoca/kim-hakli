@@ -90,7 +90,7 @@ const AppBar: React.FC<IAppBar> = ({
               )}
               <HStack space="lg" className="items-center">
                 {creditLabel ? <CreditLabel /> : null}
-                {actions.map((e) => e)}
+                {actions}
               </HStack>
             </HStack>
           </Box>

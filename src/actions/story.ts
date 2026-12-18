@@ -8,6 +8,7 @@ import {
 import {
   GetStoriesParams,
   GetStoryAccessParams,
+  GetStoryAccessResponse,
   SearchStoriesParams,
   UnlockStoryParams,
 } from '@/src/types';
@@ -25,8 +26,12 @@ import {
   getStoryAccess,
   getClosingStory,
 } from '@/src/services';
+import { appKeys } from './app';
+import { profileKeys } from './profile';
+import { voteKeys } from './vote';
 
-const storyKeys = {
+export const storyKeys = {
+  lists: () => ['stories', 'list'] as const,
   list: (params?: GetStoriesParams) => ['stories', 'list', params] as const,
   categories: (id: string) => ['stories', id, 'categories'] as const,
   detail: (id: string) => ['stories', id] as const,
@@ -36,11 +41,8 @@ const storyKeys = {
   sides: (id: string) => ['stories', id, 'sides'] as const,
   search: (query: string) => ['stories', 'search', query] as const,
   homeStories: () => ['stories', 'most-voted', 'featured', 'latest'] as const,
-  storyAccess: ({ storyId, userId }: GetStoryAccessParams) => [
-    'story-access',
-    userId ?? '',
-    storyId ?? '',
-  ],
+  storyAccess: ({ storyId, userId }: GetStoryAccessParams) =>
+    ['story-access', userId ?? '', storyId ?? ''] as const,
   closing: (userId?: string) => ['stories', 'closing', userId ?? 'anonymous'] as const,
 };
 
@@ -94,12 +96,19 @@ export const useUnlockStory = (userId?: string) => {
   return useMutation({
     mutationKey: storyKeys.unlockStory(),
     mutationFn: ({ storyId }: UnlockStoryParams) => unlockStory(storyId),
-    onSuccess: (_, variables) => {
-      if (!userId) return;
-      queryClient.setQueryData(storyKeys.storyAccess({ storyId: variables.storyId, userId }), {
-        unlocked: true,
-        voted: false,
-      });
+    onSuccess: (result, { storyId }) => {
+      if (!userId || !result.success) return;
+
+      queryClient.setQueryData<GetStoryAccessResponse>(
+        storyKeys.storyAccess({ storyId, userId }),
+        (previous) => ({ unlocked: true, voted: previous?.voted ?? false }),
+      );
+      queryClient.invalidateQueries({ queryKey: profileKeys.unlockedStories(userId) });
+      queryClient.invalidateQueries({ queryKey: profileKeys.userStoryStats(userId) });
+      // Gösterilen bakiye sunucudan yeniden okunur (istemcide tahmini düşüm yapılmaz).
+      if (!result.already_unlocked) {
+        queryClient.invalidateQueries({ queryKey: profileKeys.totalCredits(userId) });
+      }
     },
   });
 };
@@ -145,14 +154,28 @@ export const useGetStorySides = (storyId: string) => {
 
 export const useVoteStory = (userId?: string) => {
   const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: voteStory,
-    onSuccess: (_, variables) => {
-      if (!userId) return;
-      queryClient.setQueryData(storyKeys.storyAccess({ storyId: variables.storyId, userId }), {
+    onSuccess: (result, { storyId }) => {
+      if (!userId || !result.success) return;
+
+      queryClient.setQueryData<GetStoryAccessResponse>(storyKeys.storyAccess({ storyId, userId }), {
         unlocked: true,
         voted: true,
       });
+
+      [
+        voteKeys.voteHistory(userId),
+        voteKeys.voteResults(storyId),
+        voteKeys.getVotedSideId(storyId, userId),
+        profileKeys.userStoryStats(userId),
+        storyKeys.homeStories(),
+        storyKeys.closing(userId),
+        // "Oy verdiğim hikayeleri gösterme" açıkken oylanan hikaye Keşfet'ten düşsün.
+        storyKeys.lists(),
+        appKeys.leaderboard,
+      ].forEach((queryKey) => queryClient.invalidateQueries({ queryKey }));
     },
   });
 };
@@ -179,7 +202,6 @@ export const useGetClosingStory = (userId?: string) => {
   return useQuery({
     queryKey: storyKeys.closing(userId),
     queryFn: () => getClosingStory(userId),
-    staleTime: Infinity,
-    gcTime: Infinity,
+    staleTime: 1000 * 60 * 5,
   });
 };

@@ -14,7 +14,7 @@ const DiscoverFilterBadge: React.FC<DiscoverFilterBadgeProps> = ({ label, onPres
 
   if (active) {
     return (
-      <AppCard style={{ borderColor: colors.primary }} className="rounded-full">
+      <AppCard onPress={onPress} style={{ borderColor: colors.primary }} className="rounded-full">
         <Box className="px-4 py-2">
           <AppText color="primary" weight={500}>
             {label}

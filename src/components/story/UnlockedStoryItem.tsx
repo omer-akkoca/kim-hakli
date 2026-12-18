@@ -1,11 +1,10 @@
 import React from 'react';
-import { useDispatch } from 'react-redux';
 import { usePathname, useRouter } from 'expo-router';
 import { CalendarVector, CreditVector, RightChevronVector } from '@/assets';
 import { HStack, VStack } from '@/components/ui';
 import { UnlockedStory } from '@/src/types';
 import { timeAgo } from '@/src/utils';
-import { setToStoryDetail } from '@/src/store';
+import { setToStoryDetail, useAppDispatch } from '@/src/store';
 import { useTheme } from '@/src/hooks';
 import { AppText, AppCard } from '../ui';
 
@@ -17,7 +16,7 @@ const UnlockedStoryItem: React.FC<UnlockedStoryItemProps> = ({ item }) => {
   const { colors } = useTheme();
   const { push } = useRouter();
   const pathName = usePathname();
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
 
   const handleRoute = () => {
     dispatch(setToStoryDetail(pathName));

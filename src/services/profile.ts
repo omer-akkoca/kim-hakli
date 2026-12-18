@@ -14,18 +14,22 @@ import {
   COMPLETE_PROFILE,
   DELETE_ACCOUNT,
   GET_MY_TOTAL_CREDITS,
+  GET_USER_STORY_STATS,
   GET_USER_UNLOCKED_STORIES,
 } from '@/src/constants';
 import { uploadAvatar } from './storage';
 
+/** Profil yoksa `null` döner; ağ/yetki hataları fırlatılır. */
 export const getProfile = async (userId: string): Promise<IUser | null> => {
-  const { data: profile } = await supabase.from('users').select('*').eq('id', userId).single();
+  const { data, error } = await supabase.from('users').select('*').eq('id', userId).maybeSingle();
 
-  return profile;
+  if (error) throw error;
+
+  return data;
 };
 
 export const getUserStoryStats = async (): Promise<UserStoryStats> => {
-  const { data, error } = await supabase.rpc('get_user_story_stats');
+  const { data, error } = await supabase.rpc(GET_USER_STORY_STATS);
 
   if (error) throw error;
 
@@ -33,6 +37,7 @@ export const getUserStoryStats = async (): Promise<UserStoryStats> => {
 };
 
 export const getUserUnlockedStories = async (userId: string): Promise<UnlockedStory[]> => {
+  // Sunucu auth.uid() kullanır; parametre eski sürümlerle uyumluluk için gönderilir.
   const { data, error } = await supabase.rpc(GET_USER_UNLOCKED_STORIES, { p_user_id: userId });
 
   if (error) throw error;
@@ -74,16 +79,14 @@ export const updateProfile = async ({
   gender,
   referralCode,
 }: UpdateProfileParams): Promise<UpdateProfileResponse> => {
-  let avatarPath: string | null | undefined;
-
-  if (photo !== undefined) {
-    avatarPath = await uploadAvatar(userId, photo);
-  }
+  const shouldUpdateAvatar = photo !== undefined;
+  const avatarPath = shouldUpdateAvatar ? await uploadAvatar(userId, photo) : null;
 
   const { data, error } = await supabase.rpc(COMPLETE_PROFILE, {
     p_full_name: fullName,
     p_gender: gender,
     p_avatar_path: avatarPath,
+    p_should_update_avatar: shouldUpdateAvatar,
     p_referral_code: referralCode?.trim().toUpperCase() || null,
   });
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Box, Spinner } from '@/components/ui';
+import { commonColors } from '@/src/constants';
 
 interface AppLoadingProps {
   fullScreen?: boolean;
@@ -10,7 +11,7 @@ interface AppLoadingProps {
 const AppLoading: React.FC<AppLoadingProps> = ({
   fullScreen,
   size = 'large',
-  color = '#F56B20',
+  color = commonColors.primary,
 }) => {
   return (
     <Box style={{ flex: fullScreen ? 1 : undefined }} className="justify-center items-center">

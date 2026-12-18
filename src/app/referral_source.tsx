@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Box, HStack, VStack } from '@/components/ui';
 import { SendVector } from '@/assets';
 import { referralList } from '@/src/constants';
+import { getErrorMessage } from '@/src/utils';
 import { useSignOut, useUpdateReferralSource } from '@/src/actions';
 import { useAuth, useTheme, useToast } from '@/src/hooks';
 import { setReferralSource, useAppDispatch } from '@/src/store';
@@ -25,9 +26,9 @@ const ReferralSource = () => {
   const handleSend = useCallback(() => {
     if (user) {
       mutate(
-        { userId: user?.id, referralSource: source },
+        { userId: user.id, referralSource: source },
         {
-          onSuccess: async () => {
+          onSuccess: () => {
             dispatch(setReferralSource(source));
             router.replace('/');
             show({
@@ -40,13 +41,13 @@ const ReferralSource = () => {
             show({
               type: 'error',
               title: 'Bir hata oluştu',
-              description: error.message,
+              description: getErrorMessage(error),
             });
           },
         },
       );
     }
-  }, [user, source]);
+  }, [user, source, mutate, dispatch, router, show]);
 
   return (
     <AppBackground>
@@ -91,7 +92,7 @@ const ReferralSource = () => {
           icon={SendVector}
           label="Gönder"
           onPress={handleSend}
-          disabled={!!!source}
+          disabled={!source}
           loading={isPending}
         />
       </Box>

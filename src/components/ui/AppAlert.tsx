@@ -18,7 +18,7 @@ const AppAlert: React.FC<AppAlertProps> = ({ message, type }) => {
     if (type === 'error') return colors.error;
     if (type === 'success') return colors.success;
     return colors.warning;
-  }, [type]);
+  }, [type, colors]);
 
   const Icon = useMemo(() => {
     if (type === 'warning') return WarningCircleVector;

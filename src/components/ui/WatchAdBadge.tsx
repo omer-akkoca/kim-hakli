@@ -10,7 +10,8 @@ const WatchAdBadge = () => {
   const { colors } = useTheme();
   const { watchAndEarn, isDisabled, isLoading } = useRewardedAd();
 
-  if (isDisabled) return <></>;
+  // Reklam hazır değilken rozet gösterilmez (izleme sırasında yükleniyor durumu gösterilir).
+  if (isDisabled && !isLoading) return null;
 
   return (
     <AppCard onPress={isDisabled ? undefined : watchAndEarn}>

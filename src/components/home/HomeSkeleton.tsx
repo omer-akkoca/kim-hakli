@@ -16,7 +16,7 @@ const HomeSkeleton: React.FC = () => {
         </AppScrollView>
       </Box>
       <Box>
-        <HomeSectionTitle title="Son Yayına Alınanlar" />
+        <HomeSectionTitle title="Son Yayına Alınan Hikayeler" />
         <AppScrollView horizontal paddingHorizontal={24} gap={12}>
           {[...Array(6).keys()].map((e) => (
             <HomeSkeletonCard key={e} />

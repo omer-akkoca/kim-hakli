@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getFaqs } from '@/src/services/faq';
+import { getFaqs } from '@/src/services';
 
 const queryKeys = {
   faqs: ['faqs'] as const,

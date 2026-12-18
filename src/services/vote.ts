@@ -14,7 +14,7 @@ export const getVoteHistory = async (userId: string): Promise<VoteHistory[]> => 
   return data ?? [];
 };
 
-export const getVotedStorySideId = async (storyId?: string): Promise<string> => {
+export const getVotedStorySideId = async (storyId?: string): Promise<string | null> => {
   const { data, error } = await supabase.rpc(GET_MY_STORY_VOTE_SIDE_ID, {
     p_story_id: storyId,
   });

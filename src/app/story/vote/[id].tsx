@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useQueryClient } from '@tanstack/react-query';
 import { CrossVector, LeftChevronVector, LoopVector, VerifyVector, VoteVector } from '@/assets';
 import { Box, HStack, VStack } from '@/components/ui';
 import {
@@ -14,10 +13,11 @@ import {
   HeaderTitle,
   VoteSidesCarousel,
 } from '@/src/components';
-import { useGetStoryImageUrls, useGetStorySides, useVoteStory, voteKeys } from '@/src/actions';
+import { useGetStoryImageUrls, useGetStorySides, useVoteStory } from '@/src/actions';
 import { useAuth, useTheme, useToast } from '@/src/hooks';
 import { increaseCredit, useAppDispatch } from '@/src/store';
 import { DEFAULT_SIDE_IMAGE } from '@/src/constants';
+import { getErrorMessage } from '@/src/utils';
 
 export default function StoryVotePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -28,13 +28,12 @@ export default function StoryVotePage() {
   const { user } = useAuth();
   const { show } = useToast();
   const dispatch = useAppDispatch();
-  const queryClient = useQueryClient();
 
   const [selectedSide, setSelectedSide] = useState<string>('');
 
-  const { data: sides = [], refetch, error, isLoading } = useGetStorySides(id);
+  const { data: sides = [], refetch, error, isLoading, isError } = useGetStorySides(id);
 
-  const avatarPaths = sides?.map((scene) => scene.avatar_path) ?? [];
+  const avatarPaths = sides.map((side) => side.avatar_path).filter(Boolean);
 
   const { data: signedAvatars = [] } = useGetStoryImageUrls({ paths: avatarPaths });
 
@@ -46,27 +45,26 @@ export default function StoryVotePage() {
 
   const { mutate, isPending } = useVoteStory(user?.id);
 
-  const handleVote = async () => {
+  const handleVote = () => {
+    if (!selectedSide) return;
+
     mutate(
       { sideId: selectedSide, storyId: id },
       {
-        onSuccess: (result) => {
-          const { earned_credit, success } = result;
-          if (success) {
-            const description = `Hikaye oylayarak +${earned_credit} kredi kazandın.`;
-            show({ type: 'credit', title: 'Tebrikler', description, credit: `+${earned_credit}` });
-            dispatch(increaseCredit(earned_credit));
-            queryClient.invalidateQueries({
-              queryKey: voteKeys.voteHistory(),
-            });
-            queryClient.invalidateQueries({
-              queryKey: voteKeys.voteResults(id),
-            });
-            replace(`/story/voteResult/${id}`);
+        onSuccess: ({ earned_credit, success }) => {
+          if (!success) {
+            show({ type: 'error', title: 'Hata Oluştu', description: getErrorMessage(null) });
+            return;
           }
+
+          const description = `Hikayeyi oylayarak +${earned_credit} kredi kazandın.`;
+          show({ type: 'credit', title: 'Tebrikler', description, credit: `+${earned_credit}` });
+          dispatch(increaseCredit(earned_credit));
+          // İlgili önbellekler useVoteStory içinde geçersiz kılınır.
+          replace({ pathname: '/story/voteResult/[id]', params: { id, justVoted: '1' } });
         },
-        onError: (error) => {
-          show({ type: 'error', title: 'Hata Oluştu', description: error.message });
+        onError: (voteError) => {
+          show({ type: 'error', title: 'Hata Oluştu', description: getErrorMessage(voteError) });
         },
       },
     );
@@ -80,11 +78,11 @@ export default function StoryVotePage() {
     );
   }
 
-  if (!sides)
+  if (isError || sides.length === 0)
     return (
       <AppStateScreen
         title="Hikaye Tarafları Bulunamadı"
-        description={error?.message}
+        description={error ? getErrorMessage(error) : undefined}
         primaryButton={{ icon: LoopVector, label: 'Tekrar Dene', onPress: refetch }}
         secondaryButton={{ icon: LeftChevronVector, label: 'Geri Dön', onPress: back }}
       />
@@ -118,7 +116,7 @@ export default function StoryVotePage() {
           <VStack space="md" className="w-full px-6">
             <AppPrimaryButton
               label="Oy Ver"
-              disabled={!!!selectedSide}
+              disabled={!selectedSide}
               loading={isPending}
               onPress={handleVote}
               icon={VoteVector}

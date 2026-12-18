@@ -1,7 +1,13 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { SvgProps } from 'react-native-svg';
 import { useRouter } from 'expo-router';
-import { ProfileOutlineVector, RightChevronVector } from '@/assets';
-import { Box, HStack } from '@/components/ui';
+import {
+  LockOutlineVector,
+  ProfileOutlineVector,
+  RightChevronVector,
+  SettingsVector,
+} from '@/assets';
+import { HStack } from '@/components/ui';
 import {
   AppBackground,
   AppBar,
@@ -10,44 +16,82 @@ import {
   AppText,
   DeleteAccountCard,
 } from '@/src/components';
-import { useTheme } from '@/src/hooks';
-
-const tabs = [
-  {
-    id: '1',
-    icon: ProfileOutlineVector,
-    label: 'Profili Düzenle',
-    navigate: './edit_profile',
-  },
-];
+import { isPrivacyOptionsRequired, openAdInspector, showAdsPrivacyOptions } from '@/src/services';
+import { useTheme, useToast } from '@/src/hooks';
 
 const SettingsPage = () => {
-  const { colors } = useTheme();
   const router = useRouter();
+  const { show: showToast } = useToast();
+  const [showPrivacyOptions, setShowPrivacyOptions] = useState(false);
+
+  // AB/İngiltere kullanıcıları reklam onayını değiştirebilmeli (Google UMP zorunluluğu).
+  useEffect(() => {
+    isPrivacyOptionsRequired().then(setShowPrivacyOptions);
+  }, []);
 
   return (
     <AppBackground>
       <AppBar backIcon title="Ayarlar" />
-      <Box className="flex-1">
-        <AppScrollView topPadding bottomPadding safeBottom paddingHorizontal={24} gap={16}>
-          {tabs.map((e, i) => (
-            <AppCard key={e.id} onPress={() => router.push(e.navigate as any)}>
-              <HStack className="p-4 items-center justify-between">
-                <HStack space="lg" className="items-center">
-                  <e.icon width={20} height={20} color={colors.headline} />
-                  <AppText size={14} weight={600} color="headline" className="-tracking-2">
-                    {e.label}
-                  </AppText>
-                </HStack>
-                <RightChevronVector width={16} height={16} color={colors.headline_32} />
-              </HStack>
-            </AppCard>
-          ))}
-
-          <DeleteAccountCard />
-        </AppScrollView>
-      </Box>
+      <AppScrollView topPadding bottomPadding safeBottom paddingHorizontal={24} gap={16}>
+        <SettingsRow
+          icon={ProfileOutlineVector}
+          label="Profili Düzenle"
+          onPress={() => router.push('/edit_profile')}
+        />
+        {showPrivacyOptions ? (
+          <SettingsRow
+            icon={LockOutlineVector}
+            label="Reklam Gizlilik Tercihleri"
+            onPress={() => {
+              showAdsPrivacyOptions().catch(() => undefined);
+            }}
+          />
+        ) : null}
+        {__DEV__ ? (
+          <SettingsRow
+            icon={SettingsVector}
+            label="Ad Inspector (Geliştirici)"
+            onPress={() => {
+              openAdInspector().catch((error: unknown) => {
+                showToast({
+                  type: 'error',
+                  title: 'Ad Inspector açılamadı',
+                  description:
+                    error instanceof Error
+                      ? error.message
+                      : 'Cihazın AdMob test cihazı olarak kayıtlı olduğundan emin olun.',
+                });
+              });
+            }}
+          />
+        ) : null}
+        <DeleteAccountCard />
+      </AppScrollView>
     </AppBackground>
+  );
+};
+
+interface SettingsRowProps {
+  icon: React.FC<SvgProps>;
+  label: string;
+  onPress: () => void;
+}
+
+const SettingsRow: React.FC<SettingsRowProps> = ({ icon: Icon, label, onPress }) => {
+  const { colors } = useTheme();
+
+  return (
+    <AppCard onPress={onPress}>
+      <HStack className="p-4 items-center justify-between">
+        <HStack space="lg" className="items-center">
+          <Icon width={20} height={20} color={colors.headline} />
+          <AppText size={14} weight={600} color="headline" className="-tracking-2">
+            {label}
+          </AppText>
+        </HStack>
+        <RightChevronVector width={16} height={16} color={colors.headline_32} />
+      </HStack>
+    </AppCard>
   );
 };
 

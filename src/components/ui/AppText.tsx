@@ -50,7 +50,7 @@ export const AppText: React.FC<AppTextProps> = ({
   style,
   className,
   children,
-  color = 'black',
+  color = 'headline',
   onPress,
   ...props
 }: AppTextProps) => {

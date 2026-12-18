@@ -5,54 +5,45 @@ import {
   getAvatarUrl,
   getCanApplyReferralCode,
   getMyTotalCredits,
-  getProfile,
   getUserStoryStats,
   getUserUnlockedStories,
   updateProfile,
   updateReferralSource,
 } from '@/src/services';
-import { GetAvatarUrlParams, GetProfileParams, UpdateReferralSourceParams } from '@/src/types';
+import { GetAvatarUrlParams, UpdateReferralSourceParams } from '@/src/types';
 import { setProfilePhoto, setTotalCredits, useAppDispatch, useAppSelector } from '@/src/store';
 
 export const profileKeys = {
-  userStoryStats: (userId: string) => ['users', userId, 'story-stats'] as const,
-  unlockedStories: (userId: string) => ['users', userId, 'unlocked-stories'] as const,
-  deleteAccount: () => ['users', 'delete-account'] as const,
-  avatar: (userId?: string, avatarPath?: string) => ['user', 'avatar', userId, avatarPath] as const,
-  canApplyReferralCode: (userId?: string) => ['user', 'can-apply-referral-code', userId] as const,
-  getMyTotalCredits: (userId?: string) => ['user', 'my-total-credits', userId] as const,
-};
-
-export const useGetProfile = () => {
-  return useMutation({
-    mutationFn: (props: GetProfileParams) => getProfile(props.userId),
-  });
+  all: ['users'] as const,
+  userStoryStats: (userId?: string) => ['users', userId, 'story-stats'] as const,
+  unlockedStories: (userId?: string) => ['users', userId, 'unlocked-stories'] as const,
+  avatar: (userId?: string, avatarPath?: string | null) =>
+    ['users', userId, 'avatar', avatarPath ?? ''] as const,
+  canApplyReferralCode: (userId?: string) => ['users', userId, 'can-apply-referral-code'] as const,
+  totalCredits: (userId?: string) => ['users', userId, 'total-credits'] as const,
 };
 
 export const useGetUserStoryStats = (userId?: string) => {
   return useQuery({
-    queryKey: profileKeys.userStoryStats(userId ?? ''),
+    queryKey: profileKeys.userStoryStats(userId),
     queryFn: getUserStoryStats,
     enabled: !!userId,
   });
 };
 
 export const useGetUserUnlockedStories = () => {
-  const user = useAppSelector((state) => state.auth.user);
-  const userId = user ? user.id : '';
+  const userId = useAppSelector((state) => state.auth.user?.id);
+
   return useQuery({
     queryKey: profileKeys.unlockedStories(userId),
-    queryFn: () => getUserUnlockedStories(userId),
+    queryFn: () => getUserUnlockedStories(userId!),
     enabled: !!userId,
     staleTime: 1000 * 60 * 5,
   });
 };
 
 export const useDeleteAccount = () => {
-  return useMutation({
-    mutationKey: profileKeys.deleteAccount(),
-    mutationFn: deleteAccount,
-  });
+  return useMutation({ mutationFn: deleteAccount });
 };
 
 export const useUpdateReferralSource = () => {
@@ -69,7 +60,7 @@ export const useGetAvatarUrl = ({ userId, avatarPath }: GetAvatarUrlParams) => {
   const dispatch = useAppDispatch();
 
   const query = useQuery({
-    queryKey: profileKeys.avatar(userId, avatarPath ?? ''),
+    queryKey: profileKeys.avatar(userId, avatarPath),
     queryFn: () => getAvatarUrl(avatarPath!),
     enabled: !!userId && !!avatarPath,
     staleTime: 55 * 60 * 1000,
@@ -80,7 +71,7 @@ export const useGetAvatarUrl = ({ userId, avatarPath }: GetAvatarUrlParams) => {
     if (query.isSuccess && query.data) {
       dispatch(setProfilePhoto(query.data));
     }
-  }, [query.isSuccess, query.data]);
+  }, [dispatch, query.isSuccess, query.data]);
 
   return query;
 };
@@ -97,7 +88,7 @@ export const useGetMyTotalCredits = (userId?: string) => {
   const dispatch = useAppDispatch();
 
   const { data } = useQuery({
-    queryKey: profileKeys.getMyTotalCredits(userId),
+    queryKey: profileKeys.totalCredits(userId),
     queryFn: getMyTotalCredits,
     enabled: !!userId,
     staleTime: 55 * 60 * 1000,
@@ -106,8 +97,7 @@ export const useGetMyTotalCredits = (userId?: string) => {
 
   useEffect(() => {
     if (data) {
-      const { total_credits } = data;
-      dispatch(setTotalCredits(total_credits));
+      dispatch(setTotalCredits(data.total_credits));
     }
-  }, [data]);
+  }, [dispatch, data]);
 };

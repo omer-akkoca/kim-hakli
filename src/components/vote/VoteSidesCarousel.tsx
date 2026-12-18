@@ -24,7 +24,6 @@ interface VoteSidesCarouselProps {
 
 const ITEM_WIDTH = width * 0.7;
 const ITEM_HEIGHT = ITEM_WIDTH * 1.5;
-const SPACING = 16;
 
 const VoteSidesCarousel: React.FC<VoteSidesCarouselProps> = ({
   sides,
@@ -47,14 +46,14 @@ const VoteSidesCarousel: React.FC<VoteSidesCarouselProps> = ({
         setSelectedSide={setSelectedSide}
       />
     ),
-    [selectedSide],
+    [selectedSide, setSelectedSide, scrollX],
   );
 
   return (
     <Box style={{ height: ITEM_HEIGHT + 32 }}>
       <Animated.FlatList
         data={sides}
-        keyExtractor={(item) => item.avatar_path}
+        keyExtractor={(item) => item.id}
         horizontal
         showsHorizontalScrollIndicator={false}
         snapToInterval={ITEM_WIDTH}
@@ -80,11 +79,8 @@ const VoteSegment: React.FC<SegmentProps> = ({ item, index, scrollX, active, set
   const { colors } = useTheme();
 
   const animatedStyle = useAnimatedStyle(() => {
-    const inputRange = [
-      (index - 1) * (ITEM_WIDTH + SPACING),
-      index * (ITEM_WIDTH + SPACING),
-      (index + 1) * (ITEM_WIDTH + SPACING),
-    ];
+    // Kartlar arasında boşluk yok; her kart tam olarak ITEM_WIDTH kadar kayar (snapToInterval).
+    const inputRange = [(index - 1) * ITEM_WIDTH, index * ITEM_WIDTH, (index + 1) * ITEM_WIDTH];
 
     const scale = interpolate(scrollX.value, inputRange, [0.85, 1, 0.85], Extrapolation.CLAMP);
     const opacity = interpolate(scrollX.value, inputRange, [0.6, 1, 0.6], Extrapolation.CLAMP);

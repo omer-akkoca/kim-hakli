@@ -6,3 +6,5 @@ export * from './bookmark';
 export * from './vote';
 export * from './app';
 export * from './notifications';
+export * from './faq';
+export * from './ads';

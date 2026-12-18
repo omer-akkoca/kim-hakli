@@ -16,7 +16,7 @@ const AppCard: React.FC<AppCardProps> = ({ onPress, flex, className, style, chil
   return (
     <Pressable
       onPress={onPress}
-      className={`border rounded-xl overflow-hidden ${className}`}
+      className={`border rounded-xl overflow-hidden ${className ?? ''}`}
       style={[
         {
           flex: flex ? 1 : undefined,

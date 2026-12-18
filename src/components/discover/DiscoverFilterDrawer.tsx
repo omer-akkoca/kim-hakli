@@ -1,18 +1,20 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DeleteVector, FilterVector } from '@/assets';
+import { DeleteVector, FilterVector, TickVector } from '@/assets';
 import {
+  Box,
   Drawer,
   DrawerBackdrop,
   DrawerBody,
   DrawerContent,
   DrawerFooter,
   HStack,
+  Pressable,
   VStack,
 } from '@/components/ui';
 import { CreditFilter, GetStoriesParams } from '@/src/types';
 import { CREDIT_FILTERS } from '@/src/constants';
-import { useTheme } from '@/src/hooks';
+import { useAuth, useTheme } from '@/src/hooks';
 import { useGetCategories } from '@/src/actions';
 import { DiscoverFilterBadge } from './DiscoverFilterBadge';
 import { AppBackground, AppPrimaryButton, AppSecondaryButton, AppScrollView, AppText } from '../ui';
@@ -32,16 +34,36 @@ const DiscoverFilterDrawer: React.FC<DiscoverFilterDrawerProps> = ({
 }) => {
   const { colors } = useTheme();
   const { bottom } = useSafeAreaInsets();
+  const { user } = useAuth();
 
   const { data: categories } = useGetCategories();
 
-  const [categortyCode, setCategoryCode] = React.useState<string | undefined>(undefined);
-  const [credit, setCredit] = React.useState<CreditFilter>('all');
+  const [categoryCode, setCategoryCode] = useState<string | undefined>(
+    filters.categoryCode ?? undefined,
+  );
+  const [credit, setCredit] = useState<CreditFilter>(filters.creditFilter ?? 'all');
+  const [hideVoted, setHideVoted] = useState<boolean>(filters.hideVoted ?? true);
 
+  // Çekmece her açıldığında uygulanmış filtrelerle başlar (uygulanmadan kapatılan seçimler atılır).
+  useEffect(() => {
+    if (showDrawer) {
+      setCategoryCode(filters.categoryCode ?? undefined);
+      setCredit(filters.creditFilter ?? 'all');
+      setHideVoted(filters.hideVoted ?? true);
+    }
+  }, [showDrawer, filters.categoryCode, filters.creditFilter, filters.hideVoted]);
+
+  const handleApply = () => {
+    setFilters({ ...filters, categoryCode, creditFilter: credit, hideVoted });
+    setShowDrawer(false);
+  };
+
+  // Varsayılanlara döner (oy verilen hikayeler varsayılan olarak gizli).
   const handleClearFilter = () => {
     setCategoryCode(undefined);
     setCredit('all');
-    setFilters({ ...filters, categoryCode: undefined, creditFilter: undefined });
+    setHideVoted(true);
+    setFilters({ ...filters, categoryCode: undefined, creditFilter: 'all', hideVoted: true });
     setShowDrawer(false);
   };
 
@@ -59,6 +81,14 @@ const DiscoverFilterDrawer: React.FC<DiscoverFilterDrawerProps> = ({
         <AppBackground>
           <DrawerBody className="flex-1">
             <AppScrollView gap={24} paddingHorizontal={16} safeTop>
+              {/* Oy verilen hikayeler (yalnızca giriş yapmış kullanıcı) */}
+              {user ? (
+                <FilterCheckbox
+                  label="Oy verdiğim hikayeleri gösterme"
+                  checked={hideVoted}
+                  onToggle={() => setHideVoted((previous) => !previous)}
+                />
+              ) : null}
               {/* Kategori Filtreleri */}
               <VStack space="lg">
                 <AppText size={18} weight={600} color="headline" className="-tracking-2 px-2">
@@ -66,7 +96,7 @@ const DiscoverFilterDrawer: React.FC<DiscoverFilterDrawerProps> = ({
                 </AppText>
                 <HStack space="sm" className="flex-wrap">
                   {categories?.map((e) => {
-                    const active = categortyCode === e.code;
+                    const active = categoryCode === e.code;
                     return (
                       <DiscoverFilterBadge
                         key={e.id}
@@ -101,20 +131,48 @@ const DiscoverFilterDrawer: React.FC<DiscoverFilterDrawerProps> = ({
           </DrawerBody>
           <DrawerFooter style={{ paddingBottom: bottom }}>
             <VStack space="xl" className="w-full p-4">
-              <AppPrimaryButton
-                label="Uygula"
-                onPress={() => {
-                  setFilters({ ...filters, categoryCode: categortyCode, creditFilter: credit });
-                  setShowDrawer(false);
-                }}
-                icon={FilterVector}
-              />
+              <AppPrimaryButton label="Uygula" onPress={handleApply} icon={FilterVector} />
               <AppSecondaryButton label="Temizle" onPress={handleClearFilter} icon={DeleteVector} />
             </VStack>
           </DrawerFooter>
         </AppBackground>
       </DrawerContent>
     </Drawer>
+  );
+};
+
+interface FilterCheckboxProps {
+  label: string;
+  checked: boolean;
+  onToggle: () => void;
+}
+
+const FilterCheckbox: React.FC<FilterCheckboxProps> = ({ label, checked, onToggle }) => {
+  const { colors } = useTheme();
+
+  return (
+    <Pressable
+      onPress={onToggle}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+      hitSlop={8}
+    >
+      <HStack space="md" className="items-center px-2">
+        <Box
+          className="w-6 h-6 rounded-md border items-center justify-center"
+          style={{
+            backgroundColor: checked ? colors.primary : colors.transparent,
+            borderColor: checked ? colors.primary : colors.headline_50,
+            borderWidth: 1.75,
+          }}
+        >
+          {checked ? <TickVector width={16} height={16} color={colors.white} /> : null}
+        </Box>
+        <AppText size={15} weight={500} color="headline" className="flex-1 -tracking-2">
+          {label}
+        </AppText>
+      </HStack>
+    </Pressable>
   );
 };
 

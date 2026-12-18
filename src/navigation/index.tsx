@@ -9,6 +9,7 @@ const AppNavigation = () => {
         <Stack.Screen name="index" />
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="auth/login" />
+        <Stack.Screen name="auth/withEmail" />
         <Stack.Screen name="invite/[ref]" />
         <Stack.Screen name="referral_source" />
         <Stack.Screen name="(tabs)" />

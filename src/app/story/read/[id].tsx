@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { FlatList, StatusBar, Platform } from 'react-native';
+import { FlatList, StatusBar, Platform, ViewToken } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as NavigationBar from 'expo-navigation-bar';
@@ -35,11 +35,14 @@ const StoryReadPage = () => {
 
   const flatListRef = useRef<FlatList>(null);
   const viewabilityConfig = useRef({ viewAreaCoveragePercentThreshold: 50 });
-  const onViewableItemsChanged = useRef(({ viewableItems }: any) => {
-    if (viewableItems.length > 0) {
-      setActiveIndex(viewableItems[0].index);
-    }
-  });
+  const onViewableItemsChanged = useRef(
+    ({ viewableItems }: { viewableItems: ViewToken<IStoryReadItem>[] }) => {
+      const index = viewableItems[0]?.index;
+      if (typeof index === 'number') {
+        setActiveIndex(index);
+      }
+    },
+  );
 
   const listData = useMemo(() => {
     const images: IStoryReadItem[] = [];
@@ -109,7 +112,6 @@ const StoryReadPage = () => {
           storyStatus={status}
           activeIndex={activeIndex}
           length={listData.length}
-          setActiveIndex={setActiveIndex}
         />
       </Box>
     </AppBackground>

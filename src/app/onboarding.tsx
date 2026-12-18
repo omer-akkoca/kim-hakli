@@ -35,11 +35,10 @@ export default function OnboardingPage() {
   };
 
   const handleFinish = async () => {
-    const result = await storage.set(STORAGE_KEYS.HAS_SEEN_ONBOARDING, true);
+    // Kayıt başarısız olsa bile kullanıcı bu oturumda onboarding'de takılı kalmasın.
+    await storage.set(STORAGE_KEYS.HAS_SEEN_ONBOARDING, true);
     dispatch(setHasSeenOnboarding(true));
-    if (result) {
-      router.replace('/');
-    }
+    router.replace('/');
   };
 
   const renderItem = useCallback(
@@ -161,6 +160,6 @@ const slides = [
     image: ONBOARDING_FIVE,
     title: "Türkiye'nin En Haklısı Sen Ol",
     description:
-      "Ne kadar çok doğru karar verirsen, o kadar çok puan kazanırsın. Türkiye\'nin en haklısı sen misin?",
+      "Ne kadar çok doğru karar verirsen, o kadar çok kredi kazanırsın. Türkiye'nin en haklısı sen misin?",
   },
 ];
