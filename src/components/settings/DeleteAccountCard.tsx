@@ -17,7 +17,8 @@ const DeleteAccountCard = () => {
   const handleDeleteAccount = () => {
     show({
       title: 'Hesabı Sil',
-      subtitle: 'Bu işlemi geri alamazsınız. Emin misiniz?',
+      subtitle:
+        'Hesabın silinecek ve oturumun kapatılacak. Bu hesapla bir daha giriş yapamazsın; profilin sıralamalarda görünmez ve sana bildirim gönderilmez. Emin misin?',
       buttons: [
         {
           label: 'Evet, Sil',

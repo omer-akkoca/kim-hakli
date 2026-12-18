@@ -10,6 +10,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   VOTING_CLOSED: 'Bu hikayenin oylaması sona erdi.',
   INSUFFICIENT_CREDIT: 'Bu hikayenin kilidini açmak için yeterli kredin yok.',
   USER_NOT_FOUND: 'Kullanıcı bulunamadı.',
+  ACCOUNT_DELETED: 'Bu hesap silinmiş.',
 
   // Referral
   not_provided: 'Davet kodu girilmedi.',
